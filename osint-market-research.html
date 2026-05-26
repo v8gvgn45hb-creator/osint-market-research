@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSINT Intelligence Service — Market Research Report 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080810;
+    --bg2: #0e0e1a;
+    --bg3: #13131f;
+    --bg4: #1a1a28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8f0;
+    --muted: #8888a0;
+    --dim: #555568;
+    --accent: #c8a96e;
+    --accent2: #8b6fd4;
+    --accent3: #4eb8a0;
+    --red: #e05c5c;
+    --yellow: #e8c46a;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 0 2rem; }
+
+  /* HERO */
+  .hero {
+    padding: 5rem 2rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -100px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(139,111,212,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 24px; height: 1px;
+    background: var(--accent);
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    color: #f0f0f8;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+  .hero-meta {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+  .hero-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hero-meta-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .hero-meta-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* NAV */
+  .toc {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .toc::-webkit-scrollbar { display: none; }
+  .toc a {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-decoration: none;
+    padding: 1rem 1.25rem;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .toc a:hover { color: var(--text); border-bottom-color: var(--accent); }
+
+  /* SECTIONS */
+  section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 4rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: #f0f0f8;
+    margin-bottom: 2rem;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #d8d8e8;
+    margin: 2rem 0 0.75rem;
+  }
+  p { color: var(--muted); margin-bottom: 1rem; }
+  p:last-child { margin-bottom: 0; }
+
+  /* STAT GRID */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+  }
+  .stat-cell {
+    background: var(--bg2);
+    padding: 1.25rem 1.5rem;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: var(--dim);
+    line-height: 1.4;
+  }
+
+  /* COMPETITOR TABLE */
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 13px;
+  }
+  .comp-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    padding: 0.6rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border2);
+  }
+  .comp-table td {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    vertical-align: top;
+  }
+  .comp-table tr:last-child td { border-bottom: none; }
+  .comp-table tr:hover td { background: var(--bg3); }
+  .comp-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .tier-badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 2px 8px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .tier-enterprise { background: rgba(200,169,110,0.12); color: var(--accent); border: 1px solid rgba(200,169,110,0.2); }
+  .tier-mid { background: rgba(139,111,212,0.12); color: #a990e8; border: 1px solid rgba(139,111,212,0.2); }
+  .tier-sme { background: rgba(78,184,160,0.12); color: var(--accent3); border: 1px solid rgba(78,184,160,0.2); }
+  .tier-indie { background: rgba(136,136,160,0.12); color: var(--muted); border: 1px solid var(--border2); }
+
+  /* SEGMENT CARDS */
+  .segment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .seg-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .seg-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .seg-card.news::before { background: var(--accent); }
+  .seg-card.security::before { background: var(--accent2); }
+  .seg-card.corporate::before { background: var(--accent3); }
+  .seg-card.gov::before { background: var(--red); }
+  .seg-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .seg-desc { font-size: 12px; color: var(--dim); margin-bottom: 0.75rem; }
+  .seg-stat {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .seg-stat span {
+    display: block;
+    margin-top: 2px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+  }
+
+  /* GAP ANALYSIS */
+  .gap-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .gap-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+  .gap-card.opportunity { border-color: rgba(78,184,160,0.2); }
+  .gap-card.threat { border-color: rgba(224,92,92,0.2); }
+  .gap-card-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .gap-card.opportunity .gap-card-header { color: var(--accent3); }
+  .gap-card.threat .gap-card-header { color: var(--red); }
+  .gap-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .gap-item::before {
+    content: '—';
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .gap-card.opportunity .gap-item::before { color: var(--accent3); }
+  .gap-card.threat .gap-item::before { color: var(--red); }
+
+  /* TECH STACK */
+  .stack-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 1rem;
+    align-items: start;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stack-row:last-child { border-bottom: none; }
+  .stack-layer {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    padding-top: 2px;
+  }
+  .stack-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tool-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    color: var(--text);
+    background: var(--bg3);
+  }
+
+  /* PRICING MODEL */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .price-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+  .price-card.featured {
+    border-color: var(--accent);
+    background: rgba(200,169,110,0.04);
+  }
+  .price-tier {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 0.5rem;
+  }
+  .price-card.featured .price-tier { color: var(--accent); }
+  .price-amount {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .price-period {
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 1rem;
+  }
+  .price-feature {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .price-feature::before {
+    content: '·';
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ROADMAP */
+  .roadmap {
+    position: relative;
+    margin: 1.5rem 0;
+  }
+  .roadmap-item {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    position: relative;
+  }
+  .roadmap-phase {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-align: right;
+    padding-top: 3px;
+  }
+  .roadmap-content {
+    border-left: 1px solid var(--border2);
+    padding-left: 1.5rem;
+    position: relative;
+  }
+  .roadmap-content::before {
+    content: '';
+    position: absolute;
+    left: -4px; top: 7px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+  .roadmap-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .roadmap-desc {
+    font-size: 13px;
+    color: var(--dim);
+  }
+
+  /* VERDICT */
+  .verdict-box {
+    background: var(--bg2);
+    border: 1px solid rgba(200,169,110,0.25);
+    border-radius: 8px;
+    padding: 2rem;
+    margin-top: 2rem;
+  }
+  .verdict-box p { color: var(--muted); }
+
+  /* QUOTE */
+  blockquote {
+    border-left: 2px solid var(--accent);
+    padding-left: 1.25rem;
+    margin: 1.5rem 0;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* FOOTNOTES */
+  .footnote {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 1rem;
+    line-height: 1.6;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 640px) {
+    .gap-grid { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .roadmap-item { grid-template-columns: 1fr; }
+    .roadmap-phase { text-align: left; }
+    .stack-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="eyebrow">Market Research Report · 2026</div>
+  <h1>Automated OSINT<br><em>Intelligence Services</em></h1>
+  <p style="color: var(--muted); max-width: 580px; font-size: 16px; margin-top: 0.5rem;">A full market landscape for a subscription-based, AI-powered open-source intelligence platform serving news outlets, journalists, and security analysts.</p>
+  <div class="hero-meta">
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">Prepared for</span>
+      <span class="hero-meta-value">Jelle & Partner</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">Date</span>
+      <span class="hero-meta-value">May 2026</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">Model</span>
+      <span class="hero-meta-value">Side project → SaaS</span>
+    </div>
+    <div class="hero-meta-item">
+      <span class="hero-meta-label">Timeline</span>
+      <span class="hero-meta-value">0–2 years</span>
+    </div>
+  </div>
+</div>
+
+<!-- TOC -->
+<nav class="toc">
+  <a href="#market">Market Size</a>
+  <a href="#competitors">Competitors</a>
+  <a href="#segments">Target Segments</a>
+  <a href="#gaps">Gaps & Opportunities</a>
+  <a href="#tech">Tech Stack</a>
+  <a href="#pricing">Pricing Model</a>
+  <a href="#roadmap">Roadmap</a>
+  <a href="#verdict">Verdict</a>
+</nav>
+
+<!-- MARKET SIZE -->
+<section id="market">
+  <div class="section-label">01 — Market Overview</div>
+  <h2>A large market growing fast</h2>
+  <div class="stat-grid">
+    <div class="stat-cell">
+      <div class="stat-num">$12.7B</div>
+      <div class="stat-label">Global OSINT market value, 2025</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">26.7%</div>
+      <div class="stat-label">CAGR forecast through 2035</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">$133B</div>
+      <div class="stat-label">Projected market value by 2035</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">67%</div>
+      <div class="stat-label">Cloud/SaaS share of deployments in 2025</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">>50%</div>
+      <div class="stat-label">OSINT vendors now offer AI-enabled modules</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-num">36%</div>
+      <div class="stat-label">SME share of the OSINT tools market</div>
+    </div>
+  </div>
+  <p>The OSINT market is in structural expansion — driven by geopolitical instability, rising cyber threats, and the mainstreaming of AI-assisted analytics. Crucially, the shift toward cloud-SaaS and AI-enabled modules is lowering the barrier to entry for new vendors. The SME segment (36% market share) is growing rapidly on the back of modular, lighter-weight subscription tiers — exactly the space a new entrant can credibly target.</p>
+  <p>Demand is no longer limited to defense and intelligence agencies. Commercial buyers — newsrooms, security teams, corporate risk functions, and NGOs — are actively expanding their OSINT budgets as digital threats and information complexity grow.</p>
+</section>
+
+<!-- COMPETITORS -->
+<section id="competitors">
+  <div class="section-label">02 — Competitive Landscape</div>
+  <h2>Four tiers. One gap.</h2>
+  <p>The market structures cleanly into four price-and-capability tiers. The white space is between Tier 3 and Tier 4 — affordable enough for individual analysts and small newsrooms, but powerful enough to deliver real-time, AI-synthesized intelligence rather than raw data feeds.</p>
+
+  <table class="comp-table">
+    <thead>
+      <tr>
+        <th>Company</th>
+        <th>Tier</th>
+        <th>Target buyer</th>
+        <th>Pricing (est.)</th>
+        <th>Core weakness</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="comp-name">Dataminr</span><br><span style="font-size:11px; color:var(--dim)">Real-time event detection, 1M+ sources</span></td>
+        <td><span class="tier-badge tier-enterprise">Enterprise</span></td>
+        <td>Fortune 500 newsrooms, NATO, US gov agencies</td>
+        <td>$100K–$500K+/yr</td>
+        <td>Pricing excludes everyone below large enterprise. No self-serve.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Recorded Future</span><br><span style="font-size:11px; color:var(--dim)">Cyber threat intel, owned by Mastercard</span></td>
+        <td><span class="tier-badge tier-enterprise">Enterprise</span></td>
+        <td>Security ops, financial institutions, government</td>
+        <td>$75K–$300K+/yr</td>
+        <td>Cyber-first — not designed for journalism or geopolitical news monitoring.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Talkwalker (Hootsuite)</span><br><span style="font-size:11px; color:var(--dim)">Social listening & brand monitoring</span></td>
+        <td><span class="tier-badge tier-mid">Mid-market</span></td>
+        <td>PR teams, brand managers, marketing departments</td>
+        <td>$9.6K–$100K/yr</td>
+        <td>Brand/marketing focus — not intelligence-grade. Users report noise and high cost for limited depth.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Skopenow</span><br><span style="font-size:11px; color:var(--dim)">Automated entity investigation</span></td>
+        <td><span class="tier-badge tier-mid">Mid-market</span></td>
+        <td>Insurance firms, corporate investigators</td>
+        <td>$15K–$40K/yr</td>
+        <td>Investigation-first, not monitoring/alerting. Poor fit for news workflows.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Social Links / Crimewall</span><br><span style="font-size:11px; color:var(--dim)">500+ data sources, graph visualization</span></td>
+        <td><span class="tier-badge tier-mid">Mid-market</span></td>
+        <td>Law enforcement, corporate security, journalists</td>
+        <td>Custom (est. $20K–$60K/yr)</td>
+        <td>Complex setup. Not accessible to solo journalists or lean editorial teams.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">OSINT Industries</span><br><span style="font-size:11px; color:var(--dim)">Digital footprint tracking</span></td>
+        <td><span class="tier-badge tier-sme">SME</span></td>
+        <td>Security professionals, investigators, journalists</td>
+        <td>From ~£19/mo (volume-based)</td>
+        <td>Individual investigation tool — no automation, no monitoring, no predictive layer.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Shodan</span><br><span style="font-size:11px; color:var(--dim)">Internet-connected device search engine</span></td>
+        <td><span class="tier-badge tier-sme">SME</span></td>
+        <td>Security researchers, pen testers</td>
+        <td>$69–$1,099/mo</td>
+        <td>Technical infrastructure focus. No editorial or geopolitical use case.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Lampyre / Lighthouse</span><br><span style="font-size:11px; color:var(--dim)">Multi-source investigation platform</span></td>
+        <td><span class="tier-badge tier-sme">SME</span></td>
+        <td>Analysts, law enforcement, investigators</td>
+        <td>$3.25–$130/mo SaaS; $300/yr desktop</td>
+        <td>Manual workflow. No real-time monitoring or AI synthesis.</td>
+      </tr>
+      <tr>
+        <td><span class="comp-name">Taranis AI / OSINT.news</span><br><span style="font-size:11px; color:var(--dim)">Open-source intelligence workflow platforms</span></td>
+        <td><span class="tier-badge tier-indie">Indie / OSS</span></td>
+        <td>Individual analysts, small teams</td>
+        <td>Free / low cost</td>
+        <td>No predictive layer, limited automation, requires significant self-setup.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="footnote">Pricing sourced from Vendr transaction data, DigitalStakeout comparisons, vendor pages, and third-party review platforms. Enterprise pricing typically requires sales engagement and custom quotes.</p>
+</section>
+
+<!-- TARGET SEGMENTS -->
+<section id="segments">
+  <div class="section-label">03 — Target Segments</div>
+  <h2>Who actually buys this</h2>
+  <p>Four buyer profiles. Their budgets and pain points differ significantly — and so does how you sell to them.</p>
+
+  <div class="segment-grid">
+    <div class="seg-card news">
+      <div class="seg-title">Newsrooms & editorial teams</div>
+      <div class="seg-desc">Regional, national, digital-first publishers. Under-resourced with shrinking foreign bureaus — increasing reliance on remote intelligence tools.</div>
+      <div class="seg-stat">Willingness to pay
+        <span>€150–800/mo</span>
+      </div>
+      <div class="seg-stat" style="margin-top:0.5rem">Pain
+        <span style="font-size:13px; font-weight:400; color:var(--muted)">Breaking news latency, source verification, language barriers</span>
+      </div>
+    </div>
+    <div class="seg-card security">
+      <div class="seg-title">Security analysts & SOC teams</div>
+      <div class="seg-desc">Corporate and consultancy security teams monitoring threat actors, breaches, and geopolitical risk signals. Well-funded, technically literate buyers.</div>
+      <div class="seg-stat">Willingness to pay
+        <span>€500–3,000/mo</span>
+      </div>
+      <div class="seg-stat" style="margin-top:0.5rem">Pain
+        <span style="font-size:13px; font-weight:400; color:var(--muted)">Signal-to-noise ratio, real-time threat detection, cross-source correlation</span>
+      </div>
+    </div>
+    <div class="seg-card corporate">
+      <div class="seg-title">Corporate risk & compliance</div>
+      <div class="seg-desc">Legal, political, and reputational risk teams at mid-to-large companies. Often spend on both brand monitoring and threat intelligence separately — an opportunity for consolidation.</div>
+      <div class="seg-stat">Willingness to pay
+        <span>€800–5,000/mo</span>
+      </div>
+      <div class="seg-stat" style="margin-top:0.5rem">Pain
+        <span style="font-size:13px; font-weight:400; color:var(--muted)">Early warnings on regulation, sanctions, supply chain events</span>
+      </div>
+    </div>
+    <div class="seg-card gov">
+      <div class="seg-title">NGOs, think tanks & government</div>
+      <div class="seg-desc">Humanitarian organizations, policy research institutes, and local government bodies. Procurement cycles are slow but contracts are sticky and often multi-year.</div>
+      <div class="seg-stat">Willingness to pay
+        <span>€1,000–10,000+/mo</span>
+      </div>
+      <div class="seg-stat" style="margin-top:0.5rem">Pain
+        <span style="font-size:13px; font-weight:400; color:var(--muted)">Multi-language monitoring, disinformation detection, conflict early warning</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Recommended starting segment</h3>
+  <p>Newsrooms and freelance journalists are the most accessible first market — lower procurement friction, active community (GIJN, EJO), and a clear pain they can articulate. Revenue per account is lower, but it validates the product and generates press-forward credibility that opens doors to security and corporate buyers later.</p>
+  <p>Security analysts represent the highest revenue-per-seat potential and are accustomed to paying for intelligence tooling. Target them in phase two once the monitoring pipeline is proven.</p>
+</section>
+
+<!-- GAPS & OPPORTUNITIES -->
+<section id="gaps">
+  <div class="section-label">04 — Gap Analysis</div>
+  <h2>Where the market is underserved</h2>
+
+  <div class="gap-grid">
+    <div class="gap-card opportunity">
+      <div class="gap-card-header">Opportunities</div>
+      <div class="gap-item">Affordable tier for independent journalists and small newsrooms — Dataminr starts at $100K/yr, nothing credible sits below $10K</div>
+      <div class="gap-item">Predictive signals layer on top of raw monitoring — most tools surface what happened, not what's likely next</div>
+      <div class="gap-item">Narrative arc intelligence — track how a story evolves across sources over time, not just individual mentions</div>
+      <div class="gap-item">Source credibility scoring combined with real-time alerts — rare in the current landscape</div>
+      <div class="gap-item">European GDPR-compliant OSINT tooling — most market leaders are US-based; compliance posture is a differentiator in the EU</div>
+      <div class="gap-item">Multilingual monitoring with semantic understanding — not just keyword matching across translated text</div>
+    </div>
+    <div class="gap-card threat">
+      <div class="gap-card-header">Threats</div>
+      <div class="gap-item">Dataminr could expand downmarket with a lighter-tier product — well-funded and brand-established</div>
+      <div class="gap-item">API access restrictions on X (Twitter), Reddit, and other platforms increase data acquisition cost for all new entrants</div>
+      <div class="gap-item">Open-source alternatives (Taranis AI, OSINT Framework) set a free baseline that limits pricing power at the low end</div>
+      <div class="gap-item">EU AI Act and GDPR compliance overhead is a real barrier — data collection practices need legal groundwork before launch</div>
+      <div class="gap-item">Large language model costs at scale can erode margins on a per-query pricing model — unit economics need careful design</div>
+    </div>
+  </div>
+
+  <h3>The gap to own</h3>
+  <blockquote>Real-time, AI-synthesized intelligence with predictive signals — priced for teams of 1–10, not teams of 1,000. GDPR-native. Built on academic-grade OSINT methodology, not just keyword scraping.</blockquote>
+  <p>The €100–600/month monthly subscription band for a credible, analyst-designed intelligence service is functionally empty. Every serious competitor is either enterprise-only or is a raw data tool without synthesis. Your MSc background in Crisis & Security Management is a legitimate differentiator in this positioning — methodology matters to professional buyers.</p>
+</section>
+
+<!-- TECH STACK -->
+<section id="tech">
+  <div class="section-label">05 — Technical Landscape</div>
+  <h2>How products in this space are built</h2>
+  <p>A working OSINT intelligence pipeline follows a four-stage architecture. Each layer has a well-established open-source and commercial tooling ecosystem. The key insight from 2025–2026 market data is that AI has moved from optional add-on to core infrastructure — over 50% of vendors now offer AI-enabled modules for predictive insights and anomaly detection.</p>
+
+  <div style="margin: 1.5rem 0;">
+    <div class="stack-row">
+      <div class="stack-layer">Ingestion</div>
+      <div class="stack-tools">
+        <span class="tool-pill">RSS / Atom feeds</span>
+        <span class="tool-pill">GDELT</span>
+        <span class="tool-pill">News APIs (GDELT, NewsAPI)</span>
+        <span class="tool-pill">Twitter/X API</span>
+        <span class="tool-pill">Scrapy / BeautifulSoup</span>
+        <span class="tool-pill">Telegram channels</span>
+        <span class="tool-pill">Shodan API</span>
+        <span class="tool-pill">Common Crawl</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-layer">Processing</div>
+      <div class="stack-tools">
+        <span class="tool-pill">Python (pandas, spaCy)</span>
+        <span class="tool-pill">Apache Kafka</span>
+        <span class="tool-pill">Elasticsearch</span>
+        <span class="tool-pill">NLP deduplication</span>
+        <span class="tool-pill">Translation APIs</span>
+        <span class="tool-pill">Entity extraction</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-layer">AI / Analysis</div>
+      <div class="stack-tools">
+        <span class="tool-pill">Claude API (synthesis)</span>
+        <span class="tool-pill">GPT-4o (summarization)</span>
+        <span class="tool-pill">Sentence Transformers</span>
+        <span class="tool-pill">Anomaly detection (sklearn)</span>
+        <span class="tool-pill">Sentiment analysis</span>
+        <span class="tool-pill">Trend forecasting</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-layer">Delivery</div>
+      <div class="stack-tools">
+        <span class="tool-pill">Web dashboard (Next.js)</span>
+        <span class="tool-pill">Email digests</span>
+        <span class="tool-pill">Webhook / API</span>
+        <span class="tool-pill">Telegram bot alerts</span>
+        <span class="tool-pill">Slack integration</span>
+        <span class="tool-pill">PDF reports</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-layer">Infrastructure</div>
+      <div class="stack-tools">
+        <span class="tool-pill">AWS / GCP</span>
+        <span class="tool-pill">PostgreSQL</span>
+        <span class="tool-pill">Redis (caching)</span>
+        <span class="tool-pill">Docker / Kubernetes</span>
+        <span class="tool-pill">Stripe (billing)</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Build vs. buy considerations</h3>
+  <p>For a 2-person team in a 0–2 year side project phase, building the full ingestion stack from scratch is unnecessary and high-risk. The smarter path is to layer AI synthesis on top of existing data providers (GDELT, NewsAPI, RSS aggregators) to focus development effort on the differentiated parts: the analysis layer, the alert logic, and the delivery experience.</p>
+  <p>The technical risk is not data collection — it is keeping LLM inference costs low enough that per-subscriber unit economics work at the €100–300/mo price point. This requires prompt efficiency, caching repeated analysis, and careful tier design around query volume.</p>
+</section>
+
+<!-- PRICING MODEL -->
+<section id="pricing">
+  <div class="section-label">06 — Pricing Strategy</div>
+  <h2>Recommended subscription model</h2>
+  <p>Based on the competitive landscape and target segments, a three-tier model positions you clearly below mid-market incumbents while delivering meaningfully more value than free or self-hosted alternatives.</p>
+
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="price-tier">Signal</div>
+      <div class="price-amount">€79</div>
+      <div class="price-period">per month / solo journalist</div>
+      <div class="price-feature">3 custom topic monitors</div>
+      <div class="price-feature">Daily digest email</div>
+      <div class="price-feature">Real-time breaking alerts</div>
+      <div class="price-feature">7-day story archive</div>
+      <div class="price-feature">Source credibility flags</div>
+    </div>
+    <div class="price-card featured">
+      <div class="price-tier">Intel ★ recommended</div>
+      <div class="price-amount">€249</div>
+      <div class="price-period">per month / small team (up to 5)</div>
+      <div class="price-feature">15 custom topic monitors</div>
+      <div class="price-feature">Real-time alerts + weekly briefing</div>
+      <div class="price-feature">Predictive trend signals</div>
+      <div class="price-feature">Narrative evolution tracking</div>
+      <div class="price-feature">Export to PDF / Slack</div>
+      <div class="price-feature">30-day story archive</div>
+    </div>
+    <div class="price-card">
+      <div class="price-tier">Analyst</div>
+      <div class="price-amount">€799</div>
+      <div class="price-period">per month / team or organization</div>
+      <div class="price-feature">Unlimited topic monitors</div>
+      <div class="price-feature">API access</div>
+      <div class="price-feature">Custom report generation</div>
+      <div class="price-feature">Dedicated onboarding</div>
+      <div class="price-feature">White-label option</div>
+      <div class="price-feature">90-day archive</div>
+    </div>
+  </div>
+
+  <h3>Revenue math at steady state (year 2)</h3>
+  <table class="comp-table" style="margin-top:1rem">
+    <thead>
+      <tr>
+        <th>Scenario</th>
+        <th>Signal (€79)</th>
+        <th>Intel (€249)</th>
+        <th>Analyst (€799)</th>
+        <th>MRR</th>
+        <th>ARR</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="color:var(--text)">Conservative</td>
+        <td>20 subs</td>
+        <td>8 subs</td>
+        <td>2 subs</td>
+        <td>€5,172</td>
+        <td>€62K</td>
+      </tr>
+      <tr>
+        <td style="color:var(--text)">Moderate</td>
+        <td>50 subs</td>
+        <td>20 subs</td>
+        <td>5 subs</td>
+        <td>€13,920</td>
+        <td>€167K</td>
+      </tr>
+      <tr>
+        <td style="color:var(--text)">Optimistic</td>
+        <td>100 subs</td>
+        <td>50 subs</td>
+        <td>10 subs</td>
+        <td>€28,340</td>
+        <td>€340K</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="footnote">As a side project alongside full-time employment, the conservative scenario is the realistic near-term target. Even 20 Signal + 8 Intel subscribers (not unrealistic given the journalism community) generates €62K ARR — meaningful validation capital. Infrastructure costs at this scale are low: est. €300–800/mo for cloud + API costs.</p>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="section-label">07 — Build Roadmap</div>
+  <h2>0–24 months as a side project</h2>
+
+  <div class="roadmap">
+    <div class="roadmap-item">
+      <div class="roadmap-phase">M1–3<br>Foundation</div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">Define niche, build MVP pipeline</div>
+        <div class="roadmap-desc">Choose 1 vertical (recommended: journalism/geopolitical risk). Set up ingestion from GDELT + RSS + 2–3 news APIs. Build basic AI summarization layer using Claude/GPT-4o. Create simple email digest. Target: 5 beta users from your network for free.</div>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">M3–6<br>Validate</div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">First paying customers + product iteration</div>
+        <div class="roadmap-desc">Convert beta users to paid (€79 Signal tier). Add real-time alert functionality. Integrate Stripe. Build minimal web dashboard. Target: 10–15 paying subscribers. Gather feedback obsessively. Attend GIJN or similar journalism/OSINT community events.</div>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">M6–12<br>Build</div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">Launch Intel tier, expand sources</div>
+        <div class="roadmap-desc">Add predictive signals (trend forecasting, anomaly detection). Launch Intel team tier. Expand to Telegram, Bluesky, regional news sources. Begin cold outreach to freelance journalist communities and small security consultancies. Target: €5K MRR.</div>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">M12–18<br>Scale</div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">API access, corporate pilots, EU positioning</div>
+        <div class="roadmap-desc">Launch Analyst tier with API. Run pilots with 2–3 corporate risk teams. Position explicitly on GDPR compliance as competitive differentiator vs US incumbents. Explore Dutch/EU grant funding for security/journalism innovation. Target: €10–15K MRR.</div>
+      </div>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-phase">M18–24<br>Decision</div>
+      <div class="roadmap-content">
+        <div class="roadmap-title">Go full-time or sell / license</div>
+        <div class="roadmap-desc">At €15K+ MRR: evaluate whether to go independent (ZZP, aligned with your 2030 target) or raise a pre-seed round. At €5–10K MRR: continue side project and explore white-label licensing to a larger platform. Either outcome is viable given the timeline.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VERDICT -->
+<section id="verdict">
+  <div class="section-label">08 — Verdict</div>
+  <h2>Is this worth building?</h2>
+
+  <div class="verdict-box">
+    <p style="font-size:16px; color:var(--text); font-family:'Syne',sans-serif; font-weight:600; margin-bottom:1rem;">Yes — with the right scope and sequencing.</p>
+    <p>The market is real, growing at ~27% CAGR, and structurally underserved at the €100–800/month price point your concept targets. Enterprise players like Dataminr and Recorded Future have no incentive to build a lean, affordable product for solo journalists and small teams — that is the gap.</p>
+    <p>Your combined background (MSc Crisis & Security Management, PMO experience in cybersecurity at NS, ITIL/PRINCE2 methodology) is not just academically relevant — it's a credible differentiator when selling to journalists and security professionals who want intelligence discipline, not just an alert feed.</p>
+    <p>The primary risk is scope. Trying to serve newsrooms, security analysts, and corporate risk buyers simultaneously from day one is the most common failure mode for B2B SaaS startups. Pick one segment — journalism is the right call for phase one — and go deep before expanding.</p>
+    <p>As a side project over 0–2 years, the capital exposure is low. Infrastructure costs at MVP scale are €300–800/month. The hardest resource is not money — it is focused development time shared across two people who both have demanding full-time roles.</p>
+  </div>
+
+  <h3>Three decisions to make before building</h3>
+  <table class="comp-table" style="margin-top:1rem">
+    <thead>
+      <tr><th>Decision</th><th>Options</th><th>Recommendation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="color:var(--text)">First vertical</td>
+        <td>Journalism / Security / Corporate risk</td>
+        <td>Journalism — lowest procurement friction, most accessible community</td>
+      </tr>
+      <tr>
+        <td style="color:var(--text)">Build vs. buy data</td>
+        <td>Build own scrapers vs. license NewsAPI / GDELT</td>
+        <td>License first, build custom ingestion only where gaps emerge</td>
+      </tr>
+      <tr>
+        <td style="color:var(--text)">Geographic focus</td>
+        <td>Global from day 1 vs. Dutch / EU first</td>
+        <td>EU-first — GDPR compliance as differentiator, network proximity for sales</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p style="margin-top:2rem; font-family:'DM Mono',monospace; font-size:11px; color:var(--dim); line-height:1.8;">
+    Sources: Global Market Insights OSINT Report 2025; Mordor Intelligence OSINT Market 2026; MarkWide Research OSINT 2026–2036; DigitalStakeout competitor comparisons; Vendr procurement data (Dataminr, Talkwalker); Lampyre blog top OSINT tools 2026; Al Jazeera Media Institute journalism OSINT review 2026; SEON OSINT tools comparison; GitHub jivoi/awesome-osint; Hackread OSINT tools survey 2025.
+  </p>
+</section>
+
+</body>
+</html>

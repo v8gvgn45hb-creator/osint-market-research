@@ -1,0 +1,15 @@
+node_modules/
+# Personal data: this repository is public, so chat exports and settings must never be committed
+*.zip
+*.jsonl
+*.csv
+conversations*.json
+MyActivity*
+ai-router/providers.json
+ai-router/blocked-terms.txt
+.env*
+.DS_Store
+*.db
+*.db-*
+AI History/
+My AI brain.html

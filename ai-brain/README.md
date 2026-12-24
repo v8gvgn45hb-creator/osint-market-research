@@ -12,7 +12,7 @@ Open `index.html` in a browser and choose **Load my chats**. It opens with sampl
 | Claude Code, Codex | The folder `~/.claude/projects` or `~/.codex/sessions` |
 | Any files | A folder. Only names and dates are read |
 
-Chats from a work account belong to that organisation. Get permission before exporting, and tick "Leave the text out".
+Chats from a work account belong to that organisation. Get permission before exporting, and tick "Leave the text out". With more than one account for the same tool, load each separately and give it a name: it then gets its own region and colour.
 
 **This repository is public. Never commit an export.** `.gitignore` blocks the usual file names, but check before you push.
 

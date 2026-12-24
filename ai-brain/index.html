@@ -67,6 +67,8 @@ dialog li b{color:var(--ink);font-weight:600}
 dialog label.c{display:flex;gap:10px;align-items:center;min-height:44px}
 dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bff}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+#acct{flex:1;height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#06102466}
+#src span:nth-of-type(1){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #log{margin:12px 0 0;white-space:pre-line;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media(max-width:760px){
@@ -91,9 +93,10 @@ dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bf
 <li><b>ChatGPT</b> Settings, Data controls, Export data. Load the zip.</li>
 <li><b>Gemini</b> takeout.google.com, select only My Activity, choose JSON as its format and Gemini Apps as the only activity. Load the zip.</li>
 <li><b>Copilot, personal</b> account.microsoft.com/privacy, Copilot, Export all activity history. Load the CSV.</li>
-<li><b>Copilot, work account</b> These chats belong to the organisation. Ask before you export, then load the CSV with the text left out.</li>
+<li><b>Copilot, work account</b> These chats belong to the organisation. Ask before you export, then load the CSV with the text left out. Load each account separately and name it.</li>
 <li><b>Files</b> Pick a folder and each file becomes a dot. Only names and dates are read, except for Claude Code and Codex logs (.jsonl), whose prompts are read too.</li>
 </ul>
+<label class="c" for="acct">Account name, if you have more than one <input id="acct" maxlength="14" placeholder="Work A" autocomplete="off"></label>
 <label class="c"><input type="checkbox" id="strip"> Leave the text out of this import: keep only tool, date and count</label>
 <label class="c"><input type="checkbox" id="keep"> Remember my chats in this browser</label>
 <div class="row"><button class="btn main" id="pick">Choose exports</button><button class="btn" id="pickdir">Choose a folder</button><button class="btn" id="wipe">Remove my chats</button></div>
@@ -315,6 +318,16 @@ const TOOLS = {
   Claude: ['#d9e8ff', '#ff9a66', [0.3, 0.5, 0.95]], ChatGPT: ['#74c8ff', '#3fe0a8', [0.3, 0.6, -0.7]], Gemini: ['#3d74ff', '#5b9dff', [0.75, -0.5, 0.25]],
   Copilot: ['#8f86ff', '#ef7dff', [0.1, -0.55, -0.7]], 'Claude Code': ['#c9d8ff', '#ffd166', [0.25, 0.85, 0.25]], Codex: ['#4fa3e8', '#a6e85c', [0.6, 0.15, -0.75]], Files: ['#5b95f5', '#ff6b81', [0.6, 0.35, 0]]
 };
+// A named account, such as "Copilot (Work A)", gets its own shade and its own spot next to the tool it belongs to.
+const base = s => s.replace(/ \(.*\)$/, ''), extra = new Map();
+function tool(s) {
+  if (TOOLS[s]) return TOOLS[s];
+  if (!extra.has(s)) {
+    const [a, b, q] = TOOLS[base(s)], n = 1 + [...extra.keys()].filter(k => base(k) === base(s)).length, turn = c => { const h = {}; const o = new THREE.Color(c); o.getHSL(h); return '#' + o.setHSL((h.h + .13 * n) % 1, h.s, Math.min(.86, h.l + .04 * n)).getHexString(); };
+    extra.set(s, [turn(a), turn(b), [q[0] + .4 * n, q[1] + .45 * n, q[2] - .15]]);
+  }
+  return extra.get(s);
+}
 const TINTS = ['ice', 'vivid', 'age'];
 const SHAPES = [
   { id: 'cortex', name: 'Cortex', cap: 'Each tool grows its own region. Prompts from one chat sit together.', view: [-1.12, 1.42], box: [1.1, 0.95], bright: 1.25, turn: 0.35, glow: .55 },
@@ -444,7 +457,7 @@ const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 
 
 function setData(list) {
   const order = Object.keys(TOOLS), count = {}; for (const d of list) count[d.s] = (count[d.s] || 0) + 1;
-  sources = order.filter(s => count[s]);
+  extra.clear(); sources = Object.keys(count).sort((a, b) => order.indexOf(base(a)) - order.indexOf(base(b)) || a.localeCompare(b));
   const by = new Map(); for (const d of list) { const k = d.s + '|' + d.c; (by.get(k) || by.set(k, []).get(k)).push(d); }
   const dated = list.filter(d => d.t), first = dated.reduce((a, d) => Math.min(a, d.t), Infinity);
   for (const d of list) if (!d.t) d.t0 = isFinite(first) ? first : 0;
@@ -455,7 +468,7 @@ function setData(list) {
   const N = D.length, r = rng(3), rank = new Float32Array(N), T = Uint32Array.from({ length: N }, (_, i) => i).sort((a, b) => tm(D[a]) - tm(D[b]));
   T.forEach((i, k) => rank[i] = N > 1 ? k / (N - 1) : 0);
   const S = sources.length, start = [], cnt = sources.map(s => count[s]); let a = 0; for (const c of cnt) { start.push(a); a += c; }
-  const floor = 0.03, tot = cnt.reduce((q, c) => q + Math.max(c / N, floor), 0), seeds = sources.map(s => TOOLS[s][2]);
+  const floor = 0.03, tot = cnt.reduce((q, c) => q + Math.max(c / N, floor), 0), seeds = sources.map(s => tool(s)[2]);
   const reg = regions(seeds, cnt.map(c => Math.max(c / N, floor) / tot));
 
   // cortex: spread every tool's dots over its own region, chat after chat along a Hilbert curve
@@ -477,7 +490,7 @@ function setData(list) {
     pts.sort((x, y) => x[0] - y[0]).forEach((q, k) => { const i = (start[s] + k) * 3; pos[0].set(q.slice(1, 4), i); nor.set(q.slice(4), i); });
   });
   const gs = () => (r() + r() + r() + r() - 2) * 1.0, arms = Math.max(2, S), files = D.filter(d => d.k).length, few = files < N * .18;
-  const big = new Float32Array(N), seed = new Float32Array(N), sdir = sources.map(s => { const q = TOOLS[s][2], l = Math.hypot(...q); return q.map(x => x / l); });
+  const big = new Float32Array(N), seed = new Float32Array(N), sdir = sources.map(s => { const q = tool(s)[2], l = Math.hypot(...q); return q.map(x => x / l); });
   for (let i = 0; i < N; i++) {
     const s = sources.indexOf(D[i].s), t = rank[i], j = i * 3, k = D[i].k; seed[i] = r(); big[i] = k ? 0.85 : 0.95 + 0.5 * Math.pow(r(), 3);
     // genome
@@ -504,14 +517,14 @@ function setData(list) {
 }
 const hot = new THREE.Color();
 function paint() {
-  const c = cloud.geometry.attributes.aCol, m = mg.attributes.aCol, mode = TINTS[tint], cols = sources.map(s => new THREE.Color(TOOLS[s][mode === 'vivid' ? 1 : 0]));
+  const c = cloud.geometry.attributes.aCol, m = mg.attributes.aCol, mode = TINTS[tint], cols = sources.map(s => new THREE.Color(tool(s)[mode === 'vivid' ? 1 : 0]));
   for (let i = 0; i < G.N; i++) { const s = sources.indexOf(D[i].s); if (mode === 'age') { const t = G.rank[i]; hot.setHSL(0.63 - 0.10 * t, 0.95 - .35 * t * t, 0.22 + 0.62 * t * t); } else hot.copy(cols[s]); c.setXYZ(i, hot.r, hot.g, hot.b); }
   hot.set('#5d8fff'); for (let i = 0; i < VN; i++) { const q = mode === 'age' ? hot : cols[G.reg[i]]; m.setXYZ(i, q.r, q.g, q.b); }
   c.needsUpdate = m.needsUpdate = true;
-  document.querySelectorAll('#src i').forEach((e, k) => e.style.background = mode === 'age' ? '#7fb0ff' : TOOLS[sources[k]][mode === 'vivid' ? 1 : 0]);
+  document.querySelectorAll('#src i').forEach((e, k) => e.style.background = mode === 'age' ? '#7fb0ff' : tool(sources[k])[mode === 'vivid' ? 1 : 0]);
 }
 function stats() {
-  $('src').replaceChildren(...sources.map(s => { const n = s === 'Files' ? G.cnt[sources.indexOf(s)] : chats.filter(c => c.s === s).length; const b = el('button', { title: 'Show only ' + s }, el('i'), el('span', { textContent: s }), el('span', { textContent: num(n) })); b.setAttribute('aria-pressed', false); b.onclick = () => { focus = focus === s ? null : s; found = null; select(-1); light(); if (focus && shape === 0) { const q = TOOLS[s][2]; face(q[0] * 1.6 * (cam.position.x < 0 ? -1 : 1), q[1] * .5, q[2]); } }; return b; }));
+  $('src').replaceChildren(...sources.map(s => { const n = s === 'Files' ? G.cnt[sources.indexOf(s)] : chats.filter(c => c.s === s).length; const b = el('button', { title: 'Show only ' + s }, el('i'), el('span', { textContent: s }), el('span', { textContent: num(n) })); b.setAttribute('aria-pressed', false); b.onclick = () => { focus = focus === s ? null : s; found = null; select(-1); light(); if (focus && shape === 0) { const q = tool(s)[2]; face(q[0] * 1.6 * (cam.position.x < 0 ? -1 : 1), q[1] * .5, q[2]); } }; return b; }));
   const now = Date.now(), prompts = D.filter(d => !d.k).length;
   $('nums').replaceChildren(...[['Prompts', prompts], ['Files', G.N - prompts], ['Prompts, last 24 hours', D.filter(d => !d.k && now - d.t < 864e5).length], ['Chats of 20+ prompts', chats.filter(c => c.prompts >= 20).length]].flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: num(b) })]));
   $('total').textContent = sample ? num(G.N) + ' dots of sample data. Load your chats to make each one real.' : num(G.N) + ' dots. Each one is real: a prompt or a file.';
@@ -652,12 +665,13 @@ async function take(list, folder) {
       } else { const r = await readFile(f); for (const d of r) got.push(d); const p = r.filter(d => !d.k).length; notes.push(`${f.name}: ${num(p)} ${p === 1 ? 'prompt' : 'prompts'} and ${num(r.length - p)} files from ${[...new Set(r.map(d => d.s))].join(', ')}`); }
     } catch (e) { notes.push(`${f.name}: skipped, ${e.message}`); }
   }
-  const old = sample ? [] : plain(), seen = new Set(old.map(d => d.h)), add = [];
+  const old = sample ? [] : plain(), seen = new Set(old.map(d => d.h)), add = [], name = $('acct').value.replace(/[()]/g, '').trim();
+  if (name) for (const d of got) if (d.s !== 'Files') d.s += ` (${name})`;
   for (const d of got) { d.h = hash(d.s + d.c + d.t + d.k + d.x); if (seen.has(d.h)) continue; seen.add(d.h); if (strip) { d.c = hash(d.c); d.n = d.k && d.s === 'Files' ? 'Folder' : 'Chat'; d.x = ''; } add.push(d); }
   if (folder) notes.push(num(got.length) + ' dots read from the folder');
   if (got.length > add.length) notes.push(num(got.length - add.length) + ' were already loaded');
   if (add.length) { sample = false; setData(old.concat(add)); go(shape, true); await remember(); }
-  say(notes.join('\n') || 'Nothing to load.');
+  $('acct').value = ''; say(notes.join('\n') || 'Nothing to load.');
 }
 $('load').onclick = () => $('dlg').showModal(); $('shut').onclick = () => $('dlg').close();
 $('pick').onclick = () => $('files').click(); $('pickdir').onclick = () => $('dir').click();

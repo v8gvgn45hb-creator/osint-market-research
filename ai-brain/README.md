@@ -1,0 +1,21 @@
+# AI brain
+
+One 3D shape made of your AI chats. Every dot is a prompt you wrote or a file. The same dots turn into a DNA helix, a galaxy and a black hole.
+
+Open `index.html` in a browser and choose **Load my chats**. It opens with sample data. Files are read in the browser and never uploaded; when opened from disk, the page also blocks its own network requests. The three.js library and the font come from the internet.
+
+| Source | What to load |
+|---|---|
+| Claude, ChatGPT | The export zip from the privacy or data settings |
+| Gemini | Google Takeout zip: My Activity, format JSON, Gemini Apps only |
+| Copilot | The activity history CSV |
+| Claude Code, Codex | The folder `~/.claude/projects` or `~/.codex/sessions` |
+| Any files | A folder. Only names and dates are read |
+
+Chats from a work account belong to that organisation. Get permission before exporting, and tick "Leave the text out".
+
+**This repository is public. Never commit an export.** `.gitignore` blocks the usual file names, but check before you push.
+
+## Change it
+
+Edit the parts in `tools/`, then run `node tools/build.mjs`. Test the readers with `node --test tools/readers.test.mjs`. `node tools/grow-folds.mjs` regrows the folds of the cortex, which are simulated, not taken from a scan.

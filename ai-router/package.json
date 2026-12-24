@@ -1,0 +1,11 @@
+{
+  "name": "ai-router",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server that lets Claude Code ask ChatGPT, Gemini, GitHub Copilot and other models",
+  "type": "module",
+  "bin": { "ai-router": "server.mjs" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.29.0", "zod": "^4.6.7" }
+}

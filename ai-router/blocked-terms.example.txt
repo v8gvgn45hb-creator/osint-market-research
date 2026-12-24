@@ -1,0 +1,4 @@
+# Copy to blocked-terms.txt (git ignores that file). One term per line, any capitals.
+# A prompt that contains one of these never leaves your computer.
+Example Client BV
+internal.example.com

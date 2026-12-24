@@ -59,7 +59,7 @@ test('continue: hands the end of the session to Codex, without withheld text', a
 test('switching logs off removes what was read from them', async () => {
   const c = () => db.prepare("SELECT count(*) n FROM m WHERE src = 'log'").get().n; assert.ok(c() > 0); H.useLogs(db, false); await H.sync(db); assert.equal(c(), 0); assert.ok(n() > 0); H.useLogs(db, true); await H.sync(db); assert.ok(c() > 0);
 });
-test('the brain page holds the dots, safely', () => { const h = readFileSync(H.PAGE, 'utf8'), m = JSON.parse(h.match(/<script id="mine" type="application\/json">(.*?)<\/script>/s)[1]); assert.ok(m.d.length > 5); assert.ok(m.d.every(d => d[3] < 2)); assert.doesNotMatch(readFileSync(new URL('../ai-brain/index.html', import.meta.url), 'utf8'), /id="mine"[^>]*>\s*\{/); });
+test('the brain page holds the dots, safely', () => { const h = readFileSync(H.PAGE, 'utf8'), m = JSON.parse(h.match(/<script id="mine" type="application\/json">(.*?)<\/script>/s)[1]); assert.ok(m.d.length > 5); assert.equal(m.c.length, m.n.length); assert.ok(m.d.every(d => d[5])); assert.ok(m.d.every(d => d[3] < 2)); assert.doesNotMatch(readFileSync(new URL('../ai-brain/index.html', import.meta.url), 'utf8'), /id="mine"[^>]*>\s*\{/); });
 test('Claude can use it: server round trip', async () => {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js'), { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
   const c = new Client({ name: 't', version: '1' }); await c.connect(new StdioClientTransport({ command: process.execPath, args: [new URL('server.mjs', import.meta.url).pathname], env: { ...process.env }, stderr: 'ignore' }));

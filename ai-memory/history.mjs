@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { basename, join, relative, sep } from 'node:path';
 import { guard } from '../ai-router/providers.mjs';
 
-const { readFile, readJSONL, sameAs, CHATS } = new Function(readFileSync(new URL('../ai-brain/tools/readers.js', import.meta.url), 'utf8') + ';return { readFile, readJSONL, sameAs, CHATS };')();
+const { readFile, readJSONL, sameAs, CHATS, hash, pack } = new Function(readFileSync(new URL('../ai-brain/tools/readers.js', import.meta.url), 'utf8') + ';return { readFile, readJSONL, sameAs, CHATS, hash, pack };')();
 export const HOME = process.env.AI_HISTORY_DIR || join(homedir(), 'AI History');
 export const PERSONAL = join(HOME, 'Personal'), WORK = join(HOME, 'Work, dates only'), PAGE = join(HOME, 'My AI brain.html');
 const LOGS = [join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'projects'), join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions')];
@@ -19,6 +19,7 @@ Work, dates only    Only the tool, the date and the count are kept. The text is 
 
 Do not put a work export in Personal. If you did, move it and run: npm run sync -- --reread
 My AI brain.html    Open this to see your brain. It is rebuilt after every import.
+                    For your phone: load this file in the AI brain page on claude.ai.
 settings.json       "logs": read Claude Code and Codex logs. "skipFolders": project folders whose logs to leave out.
 `;
 export function makeFolders() {
@@ -105,9 +106,10 @@ export async function sync(db, { reread = false } = {}) {
 
 /** Writes a copy of the brain page with your own dots in it. */
 export function writeBrain(db) {
-  const rows = db.prepare('SELECT s, c, n, t, k, x FROM m WHERE k < 2 ORDER BY t').all(); if (!rows.length) return;
-  const s = [], n = [], chats = new Map(), d = rows.map(r => { const key = r.s + '\u0001' + r.c; if (!chats.has(key)) { chats.set(key, n.length); n.push(r.n); } let si = s.indexOf(r.s); if (si < 0) si = s.push(r.s) - 1; return [si, chats.get(key), r.t, r.k, r.x.length > 1500 ? r.x.slice(0, 1500) + '…' : r.x]; });
-  const json = JSON.stringify({ s, n, d }).replace(/</g, '\\u003c'), open = '<script id="mine" type="application/json">';
+  const rows = db.prepare('SELECT s, c, n, t, k, x, h FROM m WHERE k < 2 ORDER BY t').all(); if (!rows.length) return;
+  // The mark that recognises a dot matches the page's own, so loading both an export and this file does not double anything. Work rows have no text left, so they use the database's.
+  for (const r of rows) r.h = hash(r.x ? sameAs(r) : r.h);
+  const json = JSON.stringify(pack(rows)).replace(/</g, '\\u003c'), open = '<script id="mine" type="application/json">';
   const page = readFileSync(new URL('../ai-brain/index.html', import.meta.url), 'utf8'); if (!page.includes(open)) throw Error('ai-brain/index.html is out of date. Run: node ai-brain/tools/build.mjs');
   writeFileSync(PAGE + '.new', page.replace(open, () => open + json), { mode: 0o600 }); renameSync(PAGE + '.new', PAGE);
 }

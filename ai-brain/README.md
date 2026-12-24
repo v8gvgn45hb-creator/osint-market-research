@@ -2,7 +2,7 @@
 
 One 3D shape made of your AI chats. Every dot is a prompt you wrote or a file. The same dots turn into a DNA helix, a galaxy and a black hole.
 
-Open `index.html` in a browser and choose **Load my chats**. It opens with sample data. Files are read in the browser and never uploaded; when opened from disk, the page also blocks its own network requests. The three.js library and the font come from the internet.
+Open `index.html` in a browser and choose **Load my chats**. It opens with sample data. Files are read in the browser. On claude.ai you can choose **Show on my other devices**, which stores a copy in your own private storage there, with or without titles and text; accounts whose name starts with Work are always stored without. Nothing else is uploaded; when opened from disk, the page also blocks its own network requests. The three.js library and the font come from the internet.
 
 | Source | What to load |
 |---|---|

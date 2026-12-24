@@ -1,6 +1,6 @@
 // node --test tools/readers.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { deflateRawSync } from 'node:zlib';
-const R = new Function(readFileSync(new URL('readers.js', import.meta.url), 'utf8') + ';return {readFile,readJSON,readCopilotCSV,readJSONL,parseCSV,sameAs}')();
+const R = new Function(readFileSync(new URL('readers.js', import.meta.url), 'utf8') + ';return {readFile,readJSON,readCopilotCSV,readJSONL,parseCSV,sameAs,hash,pack,unpack,merge}')();
 function zip(files) { // minimal zip writer: one stored and otherwise deflated entries
   const L = [], C = []; let off = 0;
   files.forEach(([name, body], i) => {
@@ -41,3 +41,11 @@ test('clear errors', async () => {
   await assert.rejects(R.readFile(file('t.zip', zip([['a', 'b']]))), /no chats/); await assert.rejects(R.readFile(file('t.zip', 'nope'.repeat(20))), /complete zip/); await assert.rejects(R.readFile(file('a.json', '[{"a":1}]')), /recognise/); await assert.rejects(R.readFile(file('a.tgz', '')), /\.zip/);
 });
 export { zip, gem };
+
+test('merge: one dot per prompt, text filled in, chats stay together', () => {
+  const mk = (c, x, t) => { const d = { s: 'Claude', c, n: 'T', t, x, k: 0 }; d.h = R.hash(R.sameAs(d)); return d; }, a = mk('u', 'one', 1), b = mk('u', 'two', 2), bare = d => ({ ...d, c: 'zz', n: 'Chat', x: '' });
+  const r = R.merge([bare(a)], [a, b]); assert.deepEqual([r.added, r.filled, r.list.length], [1, 1, 2]); assert.equal(r.list[0].x, 'one'); assert.equal(new Set(r.list.map(d => d.c)).size, 1); assert.deepEqual(R.unpack(R.pack([a, b])), [a, b]);
+});
+test('brain page from ai-memory can be loaded', async () => {
+  const d = { s: 'Claude', c: 'u', n: '</script>', t: 1, k: 0, x: 'a < b', h: 'q' }, h = '<script id="mine" type="application/json">' + JSON.stringify(R.pack([d])).replace(/</g, '\\u003c') + '</script>'; assert.deepEqual(await R.readFile(file('My AI brain.html', h)), [d]);
+});

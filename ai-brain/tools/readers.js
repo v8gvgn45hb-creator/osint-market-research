@@ -1,9 +1,23 @@
 // Reads chat exports. Every reader returns {s: source, c: chat id, n: chat title, t: ms, x: text, k: 0 prompt | 1 file}.
 // With `replies` on, the AI's answers come along as k: 2. The brain leaves them out; the searchable history uses them.
-const ms = v => v == null || v === '' ? 0 : typeof v === 'number' ? (v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
+const ms = v => v == null || v === '' ? 0 : typeof v === 'number' ? Math.round(v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
 const dot = (s, c, n, t, x, k = 0) => ({ s, c: String(c), n: String(n || 'Untitled chat'), t: ms(t), x: String(x), k });
 // What makes a dot the same dot in a later export. Gemini's chat ids are made up here and can shift, so they do not count.
 const sameAs = d => [d.s, /^Gemini/.test(d.s) ? '' : d.c, d.t, d.k, d.x].join('\u0001');
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
+// The dots inside a "My AI brain.html" that ai-memory wrote.
+const unpack = m => m.d.map(([s, c, t, k, x, h]) => ({ s: m.s[s], c: String(m.c[c]), n: m.n[c], t, k, x, h }));
+const pack = list => { const s = [], c = [], n = [], at = new Map(); return { s, c, n, d: list.map(r => { const key = r.s + '\u0001' + r.c; if (!at.has(key)) { at.set(key, c.length); c.push(r.c); n.push(r.n); } let i = s.indexOf(r.s); if (i < 0) i = s.push(r.s) - 1; return [i, at.get(key), r.t, r.k, r.x.length > 1500 ? r.x.slice(0, 1500) + '…' : r.x, r.h]; }) }; };
+// Adds dots to a list. A dot both have stays one dot, and takes the text if only one side has it.
+function merge(base, extra) {
+  const out = base.map(d => ({ ...d })), by = new Map(out.map(d => [d.h, d])), chat = new Map(); let added = 0, filled = 0;
+  for (const d of extra) { const b = by.get(d.h); if (b) chat.set(d.s + '\u0001' + d.c, b.c); }
+  for (const d of extra) {
+    const b = by.get(d.h); if (b) { if (!b.x && d.x) { b.x = d.x; b.n = d.n; filled++; } continue; }
+    const q = { ...d, c: chat.get(d.s + '\u0001' + d.c) ?? d.c }; by.set(q.h, q); out.push(q); added++;
+  }
+  return { list: out, added, filled };
+}
 
 function readChatGPT(list, replies) {
   const out = [];
@@ -132,6 +146,7 @@ async function readFile(file, replies) {
     return got;
   }
   if (n.endsWith('.tgz') || n.endsWith('.gz')) throw Error('choose .zip instead of .tgz when you export');
+  if (n.endsWith('.html')) { const m = /<script id="mine" type="application\/json">(\{[^<]*)<\/script>/.exec(await file.text()); if (m) return unpack(JSON.parse(m[1])); }
   if (n.endsWith('.html')) throw Error('this is the HTML version. Export again and choose JSON');
   const got = n.endsWith('.csv') ? readCopilotCSV(await file.text(), replies) : n.endsWith('.jsonl') ? readJSONL(await file.text(), file.name, replies) : n.endsWith('.json') ? readJSON(await file.text(), replies) : null;
   if (!got?.length) throw Error('not a chat export I recognise');

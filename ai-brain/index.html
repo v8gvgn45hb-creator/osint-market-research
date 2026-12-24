@@ -68,6 +68,7 @@ dialog li b{color:var(--ink);font-weight:600}
 dialog label.c{display:flex;gap:10px;align-items:center;min-height:44px}
 dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bff}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+#sync{flex:1;min-width:0;height:44px;font:inherit;font-size:16px;padding:0 10px;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:#061024}
 #acct{flex:1;height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#06102466}
 #src span:nth-of-type(1){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #log{margin:12px 0 0;white-space:pre-line;overflow-wrap:anywhere}
@@ -88,8 +89,9 @@ dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bf
 <div id="find"><div id="hits" hidden></div><input id="q" type="search" placeholder="Search your prompts" aria-label="Search your prompts" autocomplete="off"></div></div>
 <aside class="ui" id="card" hidden></aside><div id="tip" hidden></div>
 <dialog id="dlg"><button class="x" id="shut" aria-label="Close">×</button><h2>Load your chats</h2>
-<p>Everything is read here in your browser. Nothing is uploaded.</p>
+<p id="where">Everything is read here in your browser. Nothing is uploaded.</p>
 <ul>
+<li><b>Everything at once</b> If you set up the history on your Mac: load "My AI brain.html" from the folder AI History.</li>
 <li><b>Claude</b> Settings, Privacy, Export data. Load the zip.</li>
 <li><b>ChatGPT</b> Settings, Data controls, Export data. Load the zip.</li>
 <li><b>Gemini</b> takeout.google.com, select only My Activity, choose JSON as its format and Gemini Apps as the only activity. Load the zip.</li>
@@ -100,6 +102,8 @@ dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bf
 <label class="c" for="acct">Account name, if you have more than one <input id="acct" maxlength="14" placeholder="Work A" autocomplete="off"></label>
 <label class="c"><input type="checkbox" id="strip"> Leave the text out of this import: keep only tool, date and count</label>
 <label class="c"><input type="checkbox" id="keep"> Remember my chats in this browser</label>
+<div id="cloud" hidden><label class="c" for="sync">Show on my other devices <select id="sync"><option value="">Off</option><option value="dates">Dates and counts only</option><option value="text">With titles and text</option></select></label>
+<p>This stores a copy in your Claude account, for you only. Accounts whose name starts with Work are always stored without titles and text. Off deletes the copy.</p></div>
 <div class="row"><button class="btn main" id="pick">Choose exports</button><button class="btn" id="pickdir">Choose a folder</button><button class="btn" id="wipe">Remove my chats</button></div>
 <p id="log" role="status"></p>
 <input type="file" id="files" multiple hidden accept=".zip,.json,.jsonl,.csv,.html,.tgz"><input type="file" id="dir" webkitdirectory hidden></dialog>
@@ -171,10 +175,24 @@ function normals(p, f) {
 
 // Reads chat exports. Every reader returns {s: source, c: chat id, n: chat title, t: ms, x: text, k: 0 prompt | 1 file}.
 // With `replies` on, the AI's answers come along as k: 2. The brain leaves them out; the searchable history uses them.
-const ms = v => v == null || v === '' ? 0 : typeof v === 'number' ? (v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
+const ms = v => v == null || v === '' ? 0 : typeof v === 'number' ? Math.round(v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
 const dot = (s, c, n, t, x, k = 0) => ({ s, c: String(c), n: String(n || 'Untitled chat'), t: ms(t), x: String(x), k });
 // What makes a dot the same dot in a later export. Gemini's chat ids are made up here and can shift, so they do not count.
 const sameAs = d => [d.s, /^Gemini/.test(d.s) ? '' : d.c, d.t, d.k, d.x].join('\u0001');
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
+// The dots inside a "My AI brain.html" that ai-memory wrote.
+const unpack = m => m.d.map(([s, c, t, k, x, h]) => ({ s: m.s[s], c: String(m.c[c]), n: m.n[c], t, k, x, h }));
+const pack = list => { const s = [], c = [], n = [], at = new Map(); return { s, c, n, d: list.map(r => { const key = r.s + '\u0001' + r.c; if (!at.has(key)) { at.set(key, c.length); c.push(r.c); n.push(r.n); } let i = s.indexOf(r.s); if (i < 0) i = s.push(r.s) - 1; return [i, at.get(key), r.t, r.k, r.x.length > 1500 ? r.x.slice(0, 1500) + '…' : r.x, r.h]; }) }; };
+// Adds dots to a list. A dot both have stays one dot, and takes the text if only one side has it.
+function merge(base, extra) {
+  const out = base.map(d => ({ ...d })), by = new Map(out.map(d => [d.h, d])), chat = new Map(); let added = 0, filled = 0;
+  for (const d of extra) { const b = by.get(d.h); if (b) chat.set(d.s + '\u0001' + d.c, b.c); }
+  for (const d of extra) {
+    const b = by.get(d.h); if (b) { if (!b.x && d.x) { b.x = d.x; b.n = d.n; filled++; } continue; }
+    const q = { ...d, c: chat.get(d.s + '\u0001' + d.c) ?? d.c }; by.set(q.h, q); out.push(q); added++;
+  }
+  return { list: out, added, filled };
+}
 
 function readChatGPT(list, replies) {
   const out = [];
@@ -303,6 +321,7 @@ async function readFile(file, replies) {
     return got;
   }
   if (n.endsWith('.tgz') || n.endsWith('.gz')) throw Error('choose .zip instead of .tgz when you export');
+  if (n.endsWith('.html')) { const m = /<script id="mine" type="application\/json">(\{[^<]*)<\/script>/.exec(await file.text()); if (m) return unpack(JSON.parse(m[1])); }
   if (n.endsWith('.html')) throw Error('this is the HTML version. Export again and choose JSON');
   const got = n.endsWith('.csv') ? readCopilotCSV(await file.text(), replies) : n.endsWith('.jsonl') ? readJSONL(await file.text(), file.name, replies) : n.endsWith('.json') ? readJSON(await file.text(), replies) : null;
   if (!got?.length) throw Error('not a chat export I recognise');
@@ -463,7 +482,6 @@ function sampleData() {
   for (let i = 0; i < 9000; i++) { const f = i / 45 | 0; out.push(dot('Files', 'folder' + f, 'Folder ' + (f + 1), now - (((f * 37) % 200) / 200 + r() * 0.03) * 700 * 864e5, String(i + 1).padStart(4, '0') + '-' + one(ext), 1)); }
   return out;
 }
-const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = h * 33 ^ s.charCodeAt(i); return (h >>> 0).toString(36); };
 
 function setData(list) {
   const order = Object.keys(TOOLS), count = {}; for (const d of list) count[d.s] = (count[d.s] || 0) + 1;
@@ -665,6 +683,7 @@ const db = (mode, fn) => new Promise((ok, no) => { try { const o = indexedDB.ope
 const plain = () => D.map(({ s, c, n, t, x, k, h }) => ({ s, c, n, t, x, k, h }));
 async function remember() { if (sample) return; try { await db('readwrite', s => $('keep').checked ? s.put(plain(), 'dots') : s.delete('dots')); } catch { say('This browser does not allow saving here.'); } }
 const say = t => $('log').textContent = t, breathe = () => new Promise(r => setTimeout(r, 30));
+const bare = d => { d.c = hash(d.c); d.n = d.k && d.s === 'Files' ? 'Folder' : 'Chat'; d.x = ''; return d; };
 async function take(list, folder) {
   const all = [...list]; if (!all.length) return; const got = [], notes = [], strip = $('strip').checked; say('Reading ' + num(all.length) + (all.length > 1 ? ' files…' : ' file…')); await breathe();
   for (const f of all) {
@@ -676,31 +695,80 @@ async function take(list, folder) {
       } else { const r = await readFile(f); for (const d of r) got.push(d); const p = r.filter(d => !d.k).length; notes.push(`${f.name}: ${num(p)} ${p === 1 ? 'prompt' : 'prompts'} and ${num(r.length - p)} files from ${[...new Set(r.map(d => d.s))].join(', ')}`); }
     } catch (e) { notes.push(`${f.name}: skipped, ${e.message}`); }
   }
-  const old = sample ? [] : plain(), seen = new Set(old.map(d => d.h)), add = [], name = $('acct').value.replace(/[()]/g, '').trim();
-  if (name) for (const d of got) if (d.s !== 'Files') d.s += ` (${name})`;
-  for (const d of got) { d.h = hash(sameAs(d)); if (seen.has(d.h)) continue; seen.add(d.h); if (strip) { d.c = hash(d.c); d.n = d.k && d.s === 'Files' ? 'Folder' : 'Chat'; d.x = ''; } add.push(d); }
+  const old = sample ? [] : plain(), name = $('acct').value.replace(/[()]/g, '').trim();
+  if (name) for (const d of got) if (d.s !== 'Files' && !d.h) d.s += ` (${name})`;
+  for (const d of got) { d.h ||= hash(sameAs(d)); if (strip) bare(d); }
+  const { list: now, added, filled } = merge(old, got);
   if (folder) notes.push(num(got.length) + ' dots read from the folder');
-  if (got.length > add.length) notes.push(num(got.length - add.length) + ' were already loaded');
-  if (add.length) { sample = false; setData(old.concat(add)); go(shape, true); await remember(); }
+  if (got.length > added) notes.push(num(got.length - added) + ' were already loaded');
+  if (added || filled) { sample = false; setData(now); go(shape, true); await remember(); if (mode) { const e = await push(); notes.push(e || 'Your other devices show this the next time you open the page there.'); } }
   $('acct').value = ''; say(notes.join('\n') || 'Nothing to load.');
 }
 $('load').onclick = () => $('dlg').showModal(); $('shut').onclick = () => $('dlg').close();
 $('pick').onclick = () => $('files').click(); $('pickdir').onclick = () => $('dir').click();
 $('files').onchange = async e => { const l = [...e.target.files]; e.target.value = ''; await take(l); }; $('dir').onchange = async e => { const l = [...e.target.files]; e.target.value = ''; await take(l, true); };
 $('keep').onchange = remember;
-$('wipe').onclick = async () => { try { await db('readwrite', s => s.delete('dots')); } catch {} $('keep').checked = false; sample = true; setData(sampleData()); say('Your chats are removed from this page. The sample is back.'); };
+$('wipe').onclick = async () => { let left = ''; if (box) { left = await drop(); if (left) { say(left + ' Nothing was removed.'); return; } } try { await db('readwrite', s => s.delete('dots')); } catch {} $('keep').checked = false; sample = true; setData(sampleData()); say('Your chats are removed from this page' + (box ? ', and the copy for your other devices is deleted' : '') + '. The sample is back.'); };
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) { if (!$('dlg').open) $('dlg').showModal(); take(e.dataTransfer.files); } });
+
+/* ---------- the same brain on your other devices ---------- */
+// Only inside claude.ai. A copy sits in your own private part of this page's storage: numbered parts, and "head" that says which parts count.
+let box = null, mode = '', seenHead = null, line = Promise.resolve();
+const pipe = async (bytes, S) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
+const PART = 180000, b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+async function again(f) { try { return await f(); } catch (e) { if (e?.code !== 'unavailable' && e?.code !== 'resource_exhausted') throw e; await new Promise(r => setTimeout(r, 900 + Math.random() * 900)); return f(); } }
+async function head() { const s = await again(() => box.doc('head').get()); if (!s.exists && s.metadata?.fromCache) throw Error('no answer from the storage'); return s.exists ? s.data() : null; }
+async function pull(q) {
+  const got = []; for (let i = 0; i < q.parts; i += 4) got.push(...await Promise.all(Array.from({ length: Math.min(4, q.parts - i) }, (_, j) => again(() => box.doc(q.gen + '-' + (i + j)).get()))));
+  if (got.some(s => !s.exists)) throw Error('the copy is being replaced by another device. Reload in a moment');
+  const u = got.map(s => Uint8Array.from(atob(s.data().z), c => c.charCodeAt(0))), all = new Uint8Array(await new Blob(u).arrayBuffer());
+  return unpack(JSON.parse(new TextDecoder().decode(await pipe(all, DecompressionStream))));
+}
+const clear = async q => { for (let i = 0; i < q.parts; i++) await again(() => box.doc(q.gen + '-' + i).delete()); };
+const trouble = e => e?.code === 'quota_exceeded' ? 'The storage for this page is full. Choose dates and counts only.' : e?.code ? 'Your Claude storage cannot be reached right now.' : 'The copy did not work: ' + e.message + '.';
+// One job at a time. Each returns '' or a sentence about what went wrong.
+const queue = f => line = line.then(async () => { try { await f(); return ''; } catch (e) { return trouble(e); } });
+const push = () => queue(async () => {
+  if (!mode || sample) return; const old = await head();
+  if (old && old.gen !== seenHead) { const { list, added, filled } = merge(plain(), await pull(old)); if (added || filled) { setData(list); await remember(); } }
+  const z = await pipe(new TextEncoder().encode(JSON.stringify(pack(plain().map(d => mode === 'text' && !/\(work/i.test(d.s) ? d : bare(d))))), CompressionStream);
+  const q = { gen: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), parts: Math.ceil(z.length / PART), mode, dots: D.length };
+  try { for (let i = 0; i < q.parts; i++) await again(() => box.doc(q.gen + '-' + i).set({ z: b64(z.subarray(i * PART, (i + 1) * PART)) })); await again(() => box.doc('head').set(q)); } catch (e) { await clear(q).catch(() => {}); throw e; }
+  seenHead = q.gen; if (old) try { await clear(old); } catch { throw Error('the new copy is saved, but the one before it could not be deleted. Choose Off, then switch it on again'); }
+});
+const drop = () => queue(async () => { // Every part, also one that a failed save left behind. The head goes last, so a deletion that stops halfway can be repeated.
+  for (;;) { const s = await again(() => box.limit(100).get()), ids = s.docs.map(d => d.id).filter(i => i !== 'head'); if (!ids.length) { if (s.metadata?.fromCache) throw Error('no answer from the storage'); break; } for (const i of ids) await again(() => box.doc(i).delete()); }
+  await again(() => box.doc('head').delete()); mode = ''; seenHead = null; $('sync').value = ''; });
+$('sync').onchange = async () => {
+  const s = $('sync'), want = s.value, was = mode; s.disabled = true;
+  if (!want) { say('Deleting the copy…'); const e = await drop(); if (e) s.value = was; say(e ? e + ' The copy is still there.' : 'The copy is deleted. Your chats stay in this window.'); }
+  else if (sample) { mode = want; say('Now load your chats. They will also show on your other devices.'); }
+  else { mode = want; say('Saving…'); const e = await push(); if (e) { mode = was; s.value = was; } say(e || 'Saved. Open this page on your phone, signed in to the same Claude account.'); }
+  s.disabled = false;
+};
+async function connect() {
+  if (!window.claude?.use) return; const tag = $('demo'), text = tag.textContent; tag.textContent = 'Looking for your brain…'; const t = setTimeout(() => tag.textContent = text, 10000);
+  try {
+    const [store, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = await user?.id(); if (!store || !id) return;
+    box = store.collection('data/users/' + id); $('cloud').hidden = false; $('where').textContent = 'Everything is read here in your browser. A copy is stored only if you choose to show your brain on your other devices.';
+    const q = await head(); if (!q) return; mode = q.mode === 'text' ? 'text' : 'dates'; $('sync').value = mode;
+    const { list, added, filled } = merge(sample ? [] : plain(), await pull(q)); seenHead = q.gen;
+    if (added || filled) { sample = false; setData(list); go(shape, true); await remember(); }
+    if (list.length > q.dots) await push();
+  } catch (e) { say(trouble(e)); if (sample) $('total').textContent = trouble(e) + ' Showing the example.'; } finally { clearTimeout(t); tag.textContent = text; }
+}
 
 /* ---------- start ---------- */
 const h = window.claude?.hot; h?.snapshot?.(() => ({ shape, tint }));
 async function boot(s = {}) {
   let saved = null; const mine = $('mine').textContent.trim(); // filled in by ai-memory, which writes a copy of this page with your own dots
-  if (mine) { const m = JSON.parse(mine); saved = m.d.map(([s, c, t, k, x]) => ({ s: m.s[s], c: String(c), n: m.n[c], t, k, x, h: hash(sameAs({ s: m.s[s], c: String(c), t, k, x })) })); $('mine').remove(); }
+  if (mine) { const m = JSON.parse(mine); saved = unpack(m); $('mine').remove(); }
   else try { saved = await db('readonly', q => q.get('dots')); } catch {}
   if (saved?.length) { sample = false; $('keep').checked = !mine; }
+  if (mine) { $('load').hidden = true; } // this copy is rebuilt from the folder
   shape = s.shape || Math.max(0, SHAPES.findIndex(q => '#' + q.id === location.hash)); tint = s.tint || 0; const v = SHAPES[shape];
   resize(); cam.position.setFromSphericalCoords(dist(v) * 1.35, v.view[1] - .25, v.view[0] - .9); setData(saved?.length ? saved : sampleData()); go(shape); U.uMesh.value = aim.mesh;
-  addEventListener('resize', resize); renderer.setAnimationLoop(frame);
+  addEventListener('resize', resize); renderer.setAnimationLoop(frame); if (!mine) connect();
 }
 addEventListener('hashchange', () => { const k = SHAPES.findIndex(q => '#' + q.id === location.hash); if (k >= 0) go(k); });
 h?.ready ? h.ready(d => boot(d || {})) : boot();

@@ -17,7 +17,7 @@ This creates a folder "AI History" in your home folder, reads your Claude Code a
 
 ## Keep it current
 
-Drop exports in `AI History/Personal`. They are read the next time Claude starts or searches. Duplicates are skipped, so you can always load a full new export. `My AI brain.html` in the same folder shows the same data as a brain; reload it after an import.
+Drop exports in `AI History/Personal`. They are read the next time Claude starts or searches. Duplicates are skipped, so you can always load a full new export. `My AI brain.html` in the same folder shows the same data as a brain; reload it after an import. To see it on your phone too, load that file in the AI brain page on claude.ai and choose **Show on my other devices**.
 
 ## Work accounts
 

@@ -1,6 +1,6 @@
 // node --test tools/readers.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { deflateRawSync } from 'node:zlib';
-const R = new Function(readFileSync(new URL('readers.js', import.meta.url), 'utf8') + ';return {readFile,readJSON,readCopilotCSV,readJSONL,parseCSV}')();
+const R = new Function(readFileSync(new URL('readers.js', import.meta.url), 'utf8') + ';return {readFile,readJSON,readCopilotCSV,readJSONL,parseCSV,sameAs}')();
 function zip(files) { // minimal zip writer: one stored and otherwise deflated entries
   const L = [], C = []; let off = 0;
   files.forEach(([name, body], i) => {

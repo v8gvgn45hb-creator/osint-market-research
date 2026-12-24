@@ -22,6 +22,7 @@ h1{font-size:22px;line-height:1.1;font-weight:600;margin:0 0 10px}
 #stats button[aria-pressed=false].off{opacity:.38}
 #stats dl{display:grid;grid-template-columns:1fr auto;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 #stats dd{margin:0;text-align:right;color:var(--ink)}
+#stats #demo{display:inline-block;margin:0 0 10px;padding:4px 9px;border-radius:6px;background:#ffd166;color:#1d1400;font-weight:600}
 #stats p{margin:8px 0 0;color:var(--soft);font-size:13px;line-height:1.4}
 #acts{right:22px;top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #acts button,.btn{border:1px solid var(--line);border-radius:8px;padding:0 14px;background:#06102466;font-weight:500}
@@ -80,7 +81,7 @@ dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bf
 </style></head><body>
 <canvas id="gl" aria-label="3D cloud of dots. Each dot is a prompt or a file."></canvas>
 <svg id="marks" aria-hidden="true"></svg>
-<section class="ui" id="stats"><h1>AI brain</h1><div id="src"></div><dl id="nums"></dl><p id="total">Growing the folds…</p></section>
+<section class="ui" id="stats"><h1>AI brain</h1><p id="demo" hidden>Example with made-up chats, not yours</p><div id="src"></div><dl id="nums"></dl><p id="total">Growing the folds…</p></section>
 <div class="ui" id="acts"><button class="main" id="load">Load my chats</button><button id="grow" aria-pressed="false">Watch it grow</button><button id="split" aria-pressed="false">Split apart</button><button id="tint">Colours</button></div>
 <div class="ui" id="clock" hidden></div>
 <div class="ui" id="foot"><div><p id="cap"></p><div id="tabs" role="tablist"></div></div>
@@ -107,6 +108,7 @@ dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2f6bf
 if (location.protocol === 'file:') { const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "connect-src 'none'; form-action 'none'; img-src data: blob:"; document.head.append(m); }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script id="mine" type="application/json">/*MINE*/</script>
 <script id="folds" type="text/plain">/*FOLDS*/</script>
 <script>
 /*SHAPE*/
@@ -341,7 +343,8 @@ function stats() {
   $('src').replaceChildren(...sources.map(s => { const n = s === 'Files' ? G.cnt[sources.indexOf(s)] : chats.filter(c => c.s === s).length; const b = el('button', { title: 'Show only ' + s }, el('i'), el('span', { textContent: s }), el('span', { textContent: num(n) })); b.setAttribute('aria-pressed', false); b.onclick = () => { focus = focus === s ? null : s; found = null; select(-1); light(); if (focus && shape === 0) { const q = tool(s)[2]; face(q[0] * 1.6 * (cam.position.x < 0 ? -1 : 1), q[1] * .5, q[2]); } }; return b; }));
   const now = Date.now(), prompts = D.filter(d => !d.k).length;
   $('nums').replaceChildren(...[['Prompts', prompts], ['Files', G.N - prompts], ['Prompts, last 24 hours', D.filter(d => !d.k && now - d.t < 864e5).length], ['Chats of 20+ prompts', chats.filter(c => c.prompts >= 20).length]].flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: num(b) })]));
-  $('total').textContent = sample ? num(G.N) + ' dots of sample data. Load your chats to make each one real.' : num(G.N) + ' dots. Each one is real: a prompt or a file.';
+  $('demo').hidden = !sample;
+  $('total').textContent = sample ? num(G.N) + ' made-up dots. Load your own chats to replace them.' : num(G.N) + ' dots. Each one is real: a prompt or a file.';
 }
 // Which dots are lit: a chosen dot's chat, else search results, else one tool, else all.
 function light() {
@@ -481,7 +484,7 @@ async function take(list, folder) {
   }
   const old = sample ? [] : plain(), seen = new Set(old.map(d => d.h)), add = [], name = $('acct').value.replace(/[()]/g, '').trim();
   if (name) for (const d of got) if (d.s !== 'Files') d.s += ` (${name})`;
-  for (const d of got) { d.h = hash(d.s + d.c + d.t + d.k + d.x); if (seen.has(d.h)) continue; seen.add(d.h); if (strip) { d.c = hash(d.c); d.n = d.k && d.s === 'Files' ? 'Folder' : 'Chat'; d.x = ''; } add.push(d); }
+  for (const d of got) { d.h = hash(sameAs(d)); if (seen.has(d.h)) continue; seen.add(d.h); if (strip) { d.c = hash(d.c); d.n = d.k && d.s === 'Files' ? 'Folder' : 'Chat'; d.x = ''; } add.push(d); }
   if (folder) notes.push(num(got.length) + ' dots read from the folder');
   if (got.length > add.length) notes.push(num(got.length - add.length) + ' were already loaded');
   if (add.length) { sample = false; setData(old.concat(add)); go(shape, true); await remember(); }
@@ -497,8 +500,10 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 /* ---------- start ---------- */
 const h = window.claude?.hot; h?.snapshot?.(() => ({ shape, tint }));
 async function boot(s = {}) {
-  let saved = null; try { saved = await db('readonly', q => q.get('dots')); } catch {}
-  if (saved?.length) { sample = false; $('keep').checked = true; }
+  let saved = null; const mine = $('mine').textContent.trim(); // filled in by ai-memory, which writes a copy of this page with your own dots
+  if (mine) { const m = JSON.parse(mine); saved = m.d.map(([s, c, t, k, x]) => ({ s: m.s[s], c: String(c), n: m.n[c], t, k, x, h: hash(sameAs({ s: m.s[s], c: String(c), t, k, x })) })); $('mine').remove(); }
+  else try { saved = await db('readonly', q => q.get('dots')); } catch {}
+  if (saved?.length) { sample = false; $('keep').checked = !mine; }
   shape = s.shape || Math.max(0, SHAPES.findIndex(q => '#' + q.id === location.hash)); tint = s.tint || 0; const v = SHAPES[shape];
   resize(); cam.position.setFromSphericalCoords(dist(v) * 1.35, v.view[1] - .25, v.view[0] - .9); setData(saved?.length ? saved : sampleData()); go(shape); U.uMesh.value = aim.mesh;
   addEventListener('resize', resize); renderer.setAnimationLoop(frame);

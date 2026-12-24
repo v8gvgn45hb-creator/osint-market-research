@@ -8,3 +8,7 @@ MyActivity*
 ai-router/providers.json
 ai-router/blocked-terms.txt
 .env*
+*.db
+*.db-*
+AI History/
+My AI brain.html

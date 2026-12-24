@@ -23,6 +23,13 @@ Drop exports in `AI History/Personal`. They are read the next time Claude starts
 
 Put work exports in `AI History/Work, dates only`, one folder per account, and only with the organisation's permission. The text, titles and answers are thrown away on reading; the tool, date and count remain. The export file itself still holds the text, so delete it once it has been read.
 
+What you can still get from work chats:
+
+- **How you use it:** ask Claude for your usage pattern, or run `node cli.mjs usage`. This needs only dates.
+- **Prompts and decisions:** open a good work chat, paste the text of `AI History/Prompt for work Copilot.txt` as the last message, and check the answer yourself. Save it as a `.md` or `.txt` file in `AI History/Lessons`. A file is not read while it still has the part "CHECK BEFORE SAVING". Notes you edit or delete are updated in the history.
+
+Follow the organisation's rules for taking notes out, also without names.
+
 Claude Code and Codex logs can also hold work. Add those project folders to `skipFolders` in `settings.json` **before** the first setup, or set `logs` to `false`. The setting does not remove what was read before.
 
 ## When Claude's limit runs out
@@ -40,6 +47,7 @@ Claude cannot hand over once it has stopped, so you start the next tool yourself
 | Command | What it does |
 |---|---|
 | `npm run status` | What is in the history, and which files had problems |
+| `node cli.mjs usage` | When and how much you used each tool |
 | `npm run sync` | Read new files now |
 | `npm run sync -- --reread` | Forget all exports and read the folders again, after you moved or removed a file |
 | `node cli.mjs search firewall besluit` | Search without Claude |

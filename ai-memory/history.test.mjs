@@ -56,6 +56,17 @@ test('continue: hands the end of the session to Codex, without withheld text', a
   const bin = join(T, 'bin'), dir = join(T, 'webshop'); mkdirSync(dir); put(join(bin, 'codex'), '#!/bin/sh\nprintf "%s|%s" "$#" "$1"\n'); chmodSync(join(bin, 'codex'), 0o755);
   const r = spawnSync(process.execPath, [new URL('cli.mjs', import.meta.url).pathname, 'continue'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH } }); assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /1\|Continue work/); assert.match(r.stdout, /build "the" \$\(cart\)/);
 });
+test('lessons: one note per heading, unchecked files wait, edits and deletions follow', async () => {
+  const f = join(H.LESSONS, 'jan.md'), body = '## Prompt: compare vendors\nPrompt: Compare [SYSTEM TYPE] for [CLIENT]\n\n## Decision: vpn or ztna\nStatus: Decided\nChoice: ztna\n'; put(f, body + '\n## CHECK BEFORE SAVING\nNothing found\n');
+  assert.match((await H.sync(db)).errors.join(), /jan\.md: not read yet/); assert.equal(find('ztna').hits.length, 0);
+  put(f, body); await H.sync(db); const [h] = find('ztna choice').hits; assert.equal(h.from, 'Note'); assert.equal(h.tool, 'Lessons'); assert.equal(h.chat, 'Decision: vpn or ztna'); assert.equal(H.read(db, { id: h.id, terms }).total, 1);
+  put(f, body.replace(/ztna/g, 'sase')); await H.sync(db); assert.equal(find('ztna').hits.length, 0); assert.ok(find('sase').hits.length);
+  put(f, body + '## Decision: x\nChoice for Acme: sase\n'); await H.sync(db); { const r = find('sase acme'); assert.ok(r.withheld >= 1); assert.doesNotMatch(JSON.stringify(r.hits), /acme/i); } await H.sync(db, { reread: true }); assert.ok(find('ztna').hits.length);
+  rmSync(f); await H.sync(db); assert.equal(find('ztna').hits.length, 0); assert.doesNotMatch(readFileSync(H.PAGE, 'utf8'), /vpn or/); assert.match(readFileSync(join(H.HOME, 'Prompt for work Copilot.txt'), 'utf8'), /CHECK BEFORE SAVING/);
+});
+test('usage works from dates alone', () => {
+  const [u] = H.usage(db, { tool: 'Copilot (Work A)' }); assert.deepEqual([u.prompts, u.chats, u.activeDays, u.months['2026-02']], [2, 1, 1, 2]); assert.equal(u.days[6], 2); assert.match(H.usageText([u]), /2 prompts in 1 chats?/);
+});
 test('switching logs off removes what was read from them', async () => {
   const c = () => db.prepare("SELECT count(*) n FROM m WHERE src = 'log'").get().n; assert.ok(c() > 0); H.useLogs(db, false); await H.sync(db); assert.equal(c(), 0); assert.ok(n() > 0); H.useLogs(db, true); await H.sync(db); assert.ok(c() > 0);
 });
@@ -65,7 +76,7 @@ test('Claude can use it: server round trip', async () => {
   const c = new Client({ name: 't', version: '1' }); await c.connect(new StdioClientTransport({ command: process.execPath, args: [new URL('server.mjs', import.meta.url).pathname], env: { ...process.env }, stderr: 'ignore' }));
   const call = async (name, args = {}) => (await c.callTool({ name, arguments: args })).content[0].text;
   try {
-    assert.equal((await c.listTools()).tools.length, 4); assert.ok(c.getInstructions().length < 2000, String(c.getInstructions().length));
+    assert.equal((await c.listTools()).tools.length, 5); assert.ok(c.getInstructions().length < 2000, String(c.getInstructions().length));
     const s = await call('search_history', { query: 'segmentatie eerst' }); assert.match(s, /2026-01-02, Claude, "Zero trust, renamed", You:/); const id = +s.match(/\[(\d+)\]/)[1];
     assert.match(await call('read_chat', { id }), /AI:\nI suggest starting/); assert.match(await call('list_chats', { tool: 'Claude Code' }), /"router", 2 prompts/); assert.match(await call('history_status'), /Copilot \(Work A\): 2 prompts.*dates only/); assert.match(await call('read_chat', { id: 999999 }), /no message/); assert.equal(await call('search_history', { query: 'xylofoon' }), 'Nothing found.');
   } finally { await c.close(); }

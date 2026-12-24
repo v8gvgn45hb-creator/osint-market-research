@@ -136,14 +136,14 @@ const num = n => n.toLocaleString();
 // Each tool: its colour in both palettes, and the part of the brain it grows from.
 const TOOLS = {
   Claude: ['#d9e8ff', '#ff9a66', [0.3, 0.5, 0.95]], ChatGPT: ['#74c8ff', '#3fe0a8', [0.3, 0.6, -0.7]], Gemini: ['#3d74ff', '#5b9dff', [0.75, -0.5, 0.25]],
-  Copilot: ['#8f86ff', '#ef7dff', [0.1, -0.55, -0.7]], 'Claude Code': ['#c9d8ff', '#ffd166', [0.25, 0.85, 0.25]], Codex: ['#4fa3e8', '#a6e85c', [0.6, 0.15, -0.75]], Files: ['#5b95f5', '#ff6b81', [0.6, 0.35, 0]]
+  Copilot: ['#8f86ff', '#ef7dff', [0.1, -0.55, -0.7]], 'Claude Code': ['#c9d8ff', '#ffd166', [0.25, 0.85, 0.25]], Codex: ['#4fa3e8', '#a6e85c', [0.6, 0.15, -0.75]], Files: ['#5b95f5', '#ff6b81', [0.6, 0.35, 0]], Lessons: ['#ffffff', '#fff07a', [0.7, 0.75, 0.6]]
 };
 // A named account, such as "Copilot (Work A)", gets its own shade and its own spot next to the tool it belongs to.
 const base = s => s.replace(/ \(.*\)$/, ''), extra = new Map();
 function tool(s) {
   if (TOOLS[s]) return TOOLS[s];
   if (!extra.has(s)) {
-    const [a, b, q] = TOOLS[base(s)], n = 1 + [...extra.keys()].filter(k => base(k) === base(s)).length, turn = c => { const h = {}; const o = new THREE.Color(c); o.getHSL(h); return '#' + o.setHSL((h.h + .13 * n) % 1, h.s, Math.min(.86, h.l + .04 * n)).getHexString(); };
+    const [a, b, q] = TOOLS[base(s)] || TOOLS.Files, n = 1 + [...extra.keys()].filter(k => base(k) === base(s)).length, turn = c => { const h = {}; const o = new THREE.Color(c); o.getHSL(h); return '#' + o.setHSL((h.h + .13 * n) % 1, h.s, Math.min(.86, h.l + .04 * n)).getHexString(); };
     extra.set(s, [turn(a), turn(b), [q[0] + .4 * n, q[1] + .45 * n, q[2] - .15]]);
   }
   return extra.get(s);

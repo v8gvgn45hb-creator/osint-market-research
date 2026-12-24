@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFil
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOME, PAGE, handover, open, search, status, sync, useLogs } from './history.mjs';
+import { HOME, PAGE, handover, open, search, status, sync, usage, usageText, useLogs } from './history.mjs';
 
 const [cmd = 'status', ...rest] = process.argv.slice(2), server = fileURLToPath(new URL('server.mjs', import.meta.url)), say = console.log;
 function show(db) {
@@ -45,7 +45,8 @@ try {
       const r = spawnSync('codex', [h.prompt], { stdio: 'inherit' }); if (r.error) throw Error('Codex was not found. Install it with: npm install -g @openai/codex'); process.exit(r.status ?? 1);
     }
   }
+  else if (cmd === 'usage') { await sync(db); say(usageText(usage(db, { tool: rest.join(' ') || undefined }))); }
   else if (cmd === 'status') { say(HOME); show(db); for (const e of status(db).errors) say('  Problem: ' + e); }
-  else say('Use: setup, sync, sync --reread, status, search <words>, or continue (in a project folder)');
+  else say('Use: setup, sync, sync --reread, status, usage, search <words>, or continue (in a project folder)');
   db.close();
 } catch (e) { console.error(e.message); process.exit(1); }

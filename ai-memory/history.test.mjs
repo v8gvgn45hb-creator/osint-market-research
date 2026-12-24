@@ -1,5 +1,5 @@
 import { test, before, after } from 'node:test'; import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, renameSync, appendFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, renameSync, appendFileSync, chmodSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { spawnSync } from 'node:child_process';
 const T = mkdtempSync(join(tmpdir(), 'hist-')); Object.assign(process.env, { AI_HISTORY_DIR: join(T, 'AI History'), CLAUDE_CONFIG_DIR: join(T, '.claude'), CODEX_HOME: join(T, '.codex') });
 const H = await import('./history.mjs'), terms = join(T, 'terms.txt'); writeFileSync(terms, 'Acme\n'); let db;
 const put = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, typeof x === 'string' ? x : JSON.stringify(x)); };
@@ -49,6 +49,16 @@ test('skipped project folders and broken settings leave logs out', async () => {
   put(join(H.HOME, 'settings.json'), { logs: true, skipFolders: ['client-x'] }); put(join(T, '.claude/projects/-x-client-x/b.jsonl'), JSON.stringify({ type: 'user', sessionId: 'q', cwd: '/x/client-x', timestamp: '2026-04-02T00:00:00Z', message: { content: 'hush' } })); await H.sync(db); assert.equal(find('hush').hits.length, 0);
   put(join(H.HOME, 'settings.json'), '{oops'); put(join(T, '.claude/projects/z/c.jsonl'), JSON.stringify({ type: 'user', sessionId: 'z', cwd: '/x/z', timestamp: '2026-04-02T00:00:00Z', message: { content: 'loud' } })); assert.match((await H.sync(db)).errors.join(), /settings/); assert.equal(find('loud').hits.length, 0); put(join(H.HOME, 'settings.json'), { logs: true, skipFolders: [] });
 });
+test('continue: hands the end of the session to Codex, without withheld text', async () => {
+  const at = s => `2026-05-01T00:00:${s}Z`, L = (type, s, content) => JSON.stringify({ type, sessionId: 'w', cwd: '/x/webshop', timestamp: at(s), message: { content } });
+  put(join(T, '.claude/projects/w/w.jsonl'), [L('user', '01', 'build "the" $(cart)'), L('assistant', '02', [{ type: 'text', text: 'Cart half done' }]), L('user', '03', 'token for Acme please')].join('\n')); await H.sync(db);
+  const h = H.handover(db, { project: 'Webshop', terms }); assert.equal(h.sent, 2); assert.equal(h.withheld, 1); assert.doesNotMatch(h.prompt, /acme/i); assert.ok(h.prompt.indexOf('build') < h.prompt.indexOf('half done')); assert.throws(() => H.handover(db, { project: 'nope', terms }), /project folder/);
+  const bin = join(T, 'bin'), dir = join(T, 'webshop'); mkdirSync(dir); put(join(bin, 'codex'), '#!/bin/sh\nprintf "%s|%s" "$#" "$1"\n'); chmodSync(join(bin, 'codex'), 0o755);
+  const r = spawnSync(process.execPath, [new URL('cli.mjs', import.meta.url).pathname, 'continue'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH } }); assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /1\|Continue work/); assert.match(r.stdout, /build "the" \$\(cart\)/);
+});
+test('switching logs off removes what was read from them', async () => {
+  const c = () => db.prepare("SELECT count(*) n FROM m WHERE src = 'log'").get().n; assert.ok(c() > 0); H.useLogs(db, false); await H.sync(db); assert.equal(c(), 0); assert.ok(n() > 0); H.useLogs(db, true); await H.sync(db); assert.ok(c() > 0);
+});
 test('the brain page holds the dots, safely', () => { const h = readFileSync(H.PAGE, 'utf8'), m = JSON.parse(h.match(/<script id="mine" type="application\/json">(.*?)<\/script>/s)[1]); assert.ok(m.d.length > 5); assert.ok(m.d.every(d => d[3] < 2)); assert.doesNotMatch(readFileSync(new URL('../ai-brain/index.html', import.meta.url), 'utf8'), /id="mine"[^>]*>\s*\{/); });
 test('Claude can use it: server round trip', async () => {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js'), { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
@@ -63,5 +73,5 @@ test('Claude can use it: server round trip', async () => {
 test('setup connects the desktop app without touching other settings', () => {
   const f = join(T, 'Claude', 'claude_desktop_config.json'); put(f, { theme: 'dark', mcpServers: { other: { command: 'x' } } }); mkdirSync(join(T, 'home'), { recursive: true });
   const r = spawnSync(process.execPath, [new URL('cli.mjs', import.meta.url).pathname, 'setup'], { encoding: 'utf8', env: { ...process.env, CLAUDE_DESKTOP_CONFIG: f, HOME: join(T, 'home') } }); assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /Claude Code: (connected|not found)/);
-  const j = JSON.parse(readFileSync(f, 'utf8')); assert.equal(j.theme, 'dark'); assert.equal(j.mcpServers.other.command, 'x'); assert.match(j.mcpServers['ai-history'].args[0], /server\.mjs$/); assert.ok(existsSync(f + '.before-ai-history'));
+  const j = JSON.parse(readFileSync(f, 'utf8')); assert.equal(j.theme, 'dark'); assert.equal(j.mcpServers.other.command, 'x'); assert.match(j.mcpServers['ai-history'].args[0], /server\.mjs$/); assert.match(j.mcpServers['ai-router'].args[0], /ai-router.server\.mjs$/); assert.ok(j.mcpServers['ai-router'].env.PATH); assert.ok(existsSync(f + '.before-ai-history'));
 });

@@ -4,6 +4,8 @@ An MCP server that lets Claude Code ask other models and compare their answers. 
 
 ## Set up
 
+On a Mac, `bash setup-mac.sh` in the folder above does all of this for you. Run it yourself in Terminal, because it asks questions and signs you in. By hand:
+
 1. Install, from this folder: `npm install`
 2. Connect at least one model:
    - **ChatGPT:** `npm install -g @openai/codex`, then `codex login` with your ChatGPT account. Or set `OPENAI_API_KEY`.

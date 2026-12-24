@@ -8,6 +8,7 @@ MyActivity*
 ai-router/providers.json
 ai-router/blocked-terms.txt
 .env*
+.DS_Store
 *.db
 *.db-*
 AI History/

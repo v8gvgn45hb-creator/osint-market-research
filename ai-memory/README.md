@@ -4,6 +4,8 @@ Makes your past chats with all AI tools searchable for Claude, on your own Mac. 
 
 ## Set up
 
+On a Mac, `bash setup-mac.sh` in the folder above does all of this for you. Run it yourself in Terminal, because it asks questions and signs you in. By hand:
+
 You need Node.js 22.13 or newer. From this folder:
 
 ```bash
@@ -23,6 +25,10 @@ Put work exports in `AI History/Work, dates only`, one folder per account, and o
 
 Claude Code and Codex logs can also hold work. Add those project folders to `skipFolders` in `settings.json` **before** the first setup, or set `logs` to `false`. The setting does not remove what was read before.
 
+## When Claude's limit runs out
+
+Claude cannot hand over once it has stopped, so you start the next tool yourself. In the project folder, run `ai-continue` (after `setup-mac.sh`) or `node <this folder>/cli.mjs continue`. It opens Codex, on your ChatGPT account, with the end of your latest Claude Code session there. Add `--show` to see what would be sent, without sending it. When your limit is back, ask Claude to look up the Codex session in your history and carry on.
+
 ## Privacy
 
 - The database stays on this computer, readable only by your user account. It is not encrypted by itself, so keep FileVault on.
@@ -39,4 +45,4 @@ Claude Code and Codex logs can also hold work. Add those project folders to `ski
 | `node cli.mjs search firewall besluit` | Search without Claude |
 | `npm test` | Run the tests |
 
-To erase everything, delete the folder "AI History", then run `claude mcp remove --scope user ai-history`.
+To erase everything, delete the folder "AI History", run `claude mcp remove --scope user ai-history`, and remove `ai-history` from the desktop app under Settings, Developer.

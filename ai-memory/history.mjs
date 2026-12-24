@@ -55,6 +55,12 @@ function account(path, root) {
   return root === WORK ? ` (${a ? 'Work ' + a : 'Work'})` : a ? ` (${a})` : '';
 }
 
+/** Switches reading of Claude Code and Codex logs on or off. Off also removes what was read from them. */
+export function useLogs(db, on) {
+  let s = {}; try { s = JSON.parse(readFileSync(SETTINGS, 'utf8')); } catch { /* replaced below */ }
+  writeFileSync(SETTINGS, JSON.stringify({ skipFolders: [], ...s, logs: on }, null, 2) + '\n', { mode: 0o600 });
+  if (!on) db.exec("BEGIN IMMEDIATE; DELETE FROM m WHERE src = 'log'; DELETE FROM files WHERE path LIKE '%.jsonl'; COMMIT;");
+}
 /** Reads what is new or changed. Returns {added, read, errors}. */
 export async function sync(db, { reread = false } = {}) {
   if (reread) db.exec("BEGIN IMMEDIATE; DELETE FROM m WHERE src = 'export'; DELETE FROM files WHERE path NOT LIKE '%.jsonl'; COMMIT;");
@@ -138,6 +144,15 @@ export function chats(db, { limit = 40, terms, ...f }) {
   const [w, a] = filters(f);
   const rows = db.prepare(`SELECT s, c, max(n) n, min(t) a, max(t) b, sum(k = 0) p, min(id) id FROM m WHERE x <> '' AND k <> 1${w} GROUP BY s, c ORDER BY b DESC LIMIT ?`).all(...a, limit);
   return rows.map(r => ({ id: r.id, tool: r.s, chat: held(r.n, terms) ? '[title withheld]' : r.n, first: day(r.a), last: day(r.b), prompts: r.p }));
+}
+/** The end of the latest Claude Code session in a project folder, as a prompt for another tool. */
+export function handover(db, { project, terms, messages = 14, room = 14000 }) {
+  const last = db.prepare("SELECT c, n FROM m WHERE s = 'Claude Code' AND lower(n) = lower(?) ORDER BY t DESC LIMIT 1").get(project);
+  if (!last) throw Error(`There is no Claude Code session for a folder called "${project}". Go to the project folder first, then run this again. If logs are off in AI History/settings.json, there is nothing to hand over.`);
+  const rows = db.prepare("SELECT t, k, x FROM m WHERE s = 'Claude Code' AND c = ? AND k <> 1 ORDER BY t DESC, id DESC LIMIT ?").all(last.c, messages); let left = room, withheld = 0; const part = [];
+  for (const r of rows) { if (held(r.x, terms)) { withheld++; continue; } if (left < 200) break; const x = r.x.length > Math.min(left, 4000) ? r.x.slice(0, Math.min(left, 4000)) + ' … [cut]' : r.x; left -= x.length; part.unshift(`${r.k ? 'Claude' : 'User'}: ${x}`); }
+  if (!part.length) throw Error('Every recent message was withheld, because it looks like it holds a secret or a blocked term. Nothing was sent.');
+  return { sent: part.length, withheld, prompt: `Continue work that another AI assistant, Claude, started in this folder. Below is the end of that conversation, oldest first.\n\nBefore changing anything: look at the current files and at git status, since the last step may be half finished. Then say in a few lines where things stand and what you will do next, and wait for my go-ahead.\n\n--- conversation ---\n${part.join('\n\n')}\n--- end ---${withheld ? `\n\n${withheld} messages were left out for privacy.` : ''}` };
 }
 export function status(db) {
   return { folder: HOME, synced: Number(meta(db, 'synced')) || 0, tools: db.prepare("SELECT s tool, sum(k = 0) prompts, sum(k = 1) files, sum(k = 2) answers, max(t) newest, max(x <> '') searchable FROM m GROUP BY s ORDER BY s").all().map(r => ({ ...r, newest: day(r.newest) })), errors: db.prepare('SELECT path, error FROM files WHERE error IS NOT NULL').all().filter(r => existsSync(r.path)).map(r => `${basename(r.path)}: ${r.error}`) };

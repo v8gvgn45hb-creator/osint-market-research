@@ -1,10 +1,13 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
 const env = process.env, MIN = 60_000, win = process.platform === 'win32';
 const onPath = cmd => (env.PATH || '').split(delimiter).some(d => ['', '.cmd', '.exe'].some(x => existsSync(join(d, cmd + x))));
+
+// A key from the environment, or on a Mac from the Keychain, where setup-mac.sh puts it.
+const key = name => env[name] || (onPath('security') && spawnSync('security', ['find-generic-password', '-s', 'ai-router ' + name, '-w'], { encoding: 'utf8', timeout: 20_000 }).stdout?.trim()) || '';
 
 async function post(url, headers, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(5 * MIN) });
@@ -26,11 +29,12 @@ function run(cmd, args, stdin, outFile) {
 const plainName = m => { if (m && !/^[\w.:/-]+$/.test(m)) throw Error('That model name contains characters that are not allowed.'); return m; };
 
 export function loadProviders(file = new URL('providers.json', import.meta.url)) {
+  const gemini = key('GEMINI_API_KEY');
   const list = {
     chatgpt: env.OPENAI_API_KEY
       ? { via: 'OpenAI API key', ready: true, ask: async (prompt, m) => { const j = await post('https://api.openai.com/v1/responses', { authorization: 'Bearer ' + env.OPENAI_API_KEY }, { model: m || env.OPENAI_MODEL || 'gpt-6.2-sol', input: prompt, store: false }); return (j.output || []).flatMap(o => o.content || []).filter(c => c.type === 'output_text').map(c => c.text).join('\n'); } }
       : { via: 'Codex CLI, signed in with your ChatGPT account', ready: onPath('codex'), fix: 'npm install -g @openai/codex, then codex login', ask: (prompt, m) => run('codex', ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '-C', '{cwd}', ...(m ? ['-m', plainName(m)] : []), '-o', '{out}', '-'], prompt, 'answer.txt') },
-    gemini: { via: 'Gemini API key', ready: !!env.GEMINI_API_KEY, fix: 'create a key at aistudio.google.com and set GEMINI_API_KEY', ask: async (prompt, m) => { const j = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(plainName(m || env.GEMINI_MODEL || 'gemini-pro-latest'))}:generateContent`, { 'x-goog-api-key': env.GEMINI_API_KEY }, { contents: [{ role: 'user', parts: [{ text: prompt }] }] }); return (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); } },
+    gemini: { via: 'Gemini API key', ready: !!gemini, fix: 'create a key at aistudio.google.com, then run setup-mac.sh again or set GEMINI_API_KEY', ask: async (prompt, m) => { const j = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(plainName(m || env.GEMINI_MODEL || 'gemini-pro-latest'))}:generateContent`, { 'x-goog-api-key': gemini }, { contents: [{ role: 'user', parts: [{ text: prompt }] }] }); return (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); } },
     // On Windows the prompt would have to pass through a shell, which is not safe, so use WSL there.
     copilot: { via: 'GitHub Copilot CLI (not Microsoft 365 Copilot)', ready: !win && onPath('copilot'), fix: win ? 'run Claude Code inside WSL to use this one' : 'npm install -g @github/copilot, then copilot login', ask: (prompt, m) => run('copilot', ['-p', prompt, '-s', '--no-ask-user', '--no-custom-instructions', '--disable-builtin-mcps', '--deny-tool', 'shell', 'write', ...(m ? ['--model', plainName(m)] : [])], '') }
   };

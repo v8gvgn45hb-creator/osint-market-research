@@ -1,13 +1,17 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createServer } from 'node:http';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { delimiter, join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'; import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { guard } from './providers.mjs';
+import { guard, loadProviders } from './providers.mjs';
 
 test('guard stops secrets and blocked terms, lets normal prompts through', () => {
   const dir = mkdtempSync(join(tmpdir(), 'g-')), f = join(dir, 'b.txt'); writeFileSync(f, '# note\nAcme\nABC\n');
   assert.match(guard('password: hunter2222', f), /password/); assert.match(guard('-----BEGIN RSA PRIVATE KEY-----', f), /private key/); assert.match(guard('use ghp_' + 'a'.repeat(36), f), /token/);
   assert.match(guard('the acme network', f), /term 1/); assert.doesNotMatch(guard('the acme network', f), /acme/i);
   assert.equal(guard('Set password: [PASSWORD] in the abcde file', f), null); assert.equal(guard('Compare two DNS designs', join(dir, 'none')), null); rmSync(dir, { recursive: true });
+});
+test('Gemini key can come from the Mac Keychain', { skip: process.platform === 'win32' }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'k-')); writeFileSync(join(dir, 'security'), '#!/bin/sh\n[ "$3" = "ai-router GEMINI_API_KEY" ] && echo k3y\n'); chmodSync(join(dir, 'security'), 0o755);
+  const old = { ...process.env }; delete process.env.GEMINI_API_KEY; process.env.PATH = dir + delimiter + old.PATH; try { assert.ok(loadProviders().gemini.ready); process.env.PATH = join(dir, 'none'); assert.ok(!loadProviders().gemini.ready); } finally { process.env = old; rmSync(dir, { recursive: true }); }
 });
 test('whole route: Claude side client, server, stand-ins for the other models', { skip: process.platform === 'win32' }, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'r-')), bin = join(dir, 'bin'); mkdirSync(bin); let hits = 0;
